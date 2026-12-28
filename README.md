@@ -438,6 +438,11 @@ VIVR builds on, and took references from, these projects and people:
   `core/fw/firmware.h`, `ps4/payload/prepare.c`).
 - **[Lilpez/NexoVR](https://github.com/Lilpez/NexoVR)** (GPL-3.0) — the resolve-Hmd2/VrTracker2-by-name-first
   technique (`sceKernelDlsym` before the offset table), adopted in [`native/m3b3/vr.inc`](native/m3b3/vr.inc).
+- **[jamesst20/OpenLeonidaMenu](https://github.com/jamesst20/OpenLeonidaMenu)** (MIT) and
+  **[XyraL/XS-GTA6-PS5](https://github.com/XyraL/XS-GTA6-PS5)** — the data-only retail-14.x injection substrate
+  (shared-memory core, data-pointer hooks, no `.text` writes) and the 01.003.001 native/pointer tables, referenced in
+  [docs/port-ppsa01547-1442.md](docs/port-ppsa01547-1442.md). **[lowbit/leonida-enhanced-edition](https://github.com/lowbit/leonida-enhanced-edition)**
+  (GPL-3.0) — 01.003.001 `.text` signatures and code caves for the FPKG-only parts.
 - **[ZiZc3/VI-Patch](https://github.com/ZiZc3/VI-Patch)** — first person and its field of view, no vignette, no depth
   of field, no motion blur, skip intro, and the render resolution patches with HSgod.
 - **[HSgod/ps5-fpsunlocker-gta6](https://github.com/HSgod/ps5-fpsunlocker-gta6)** (GPL-3.0) — the GPU headroom,
