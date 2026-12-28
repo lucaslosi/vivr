@@ -431,7 +431,13 @@ VIVR builds on, and took references from, these projects and people:
   ([#138](https://github.com/Swordpdf/ps5-mvfg/pull/138), idarius), live render-size switching
   ([#157](https://github.com/Swordpdf/ps5-mvfg/pull/157), ljk1291) and PSSR at 35 %
   ([#164](https://github.com/Swordpdf/ps5-mvfg/pull/164), bsk193).
-- **HLA-PSVR2 and Ghost-VR** by theghostonline (GPL-3.0) — how to drive the PS VR2 from a game.
+- **HLA-PSVR2 and Ghost-VR** by theghostonline (GPL-3.0) — how to drive the PS VR2 from a game. The 14.00/14.23/14.42
+  ("1423") Hmd2/VrTracker2 export offsets in [`native/m3b3/vr.inc`](native/m3b3/vr.inc) and the SceSysAvControl
+  AV-gate sites + the live-process (`kernel_proc_*`) patch method in [`native/one/ps5fg.c`](native/one/ps5fg.c) are
+  ported from [Ghost-VR](https://github.com/theghostonline1/Ghost-VR) (`pc/ps5xr/runtime/src/vr_exports.h`,
+  `core/fw/firmware.h`, `ps4/payload/prepare.c`).
+- **[Lilpez/NexoVR](https://github.com/Lilpez/NexoVR)** (GPL-3.0) — the resolve-Hmd2/VrTracker2-by-name-first
+  technique (`sceKernelDlsym` before the offset table), adopted in [`native/m3b3/vr.inc`](native/m3b3/vr.inc).
 - **[ZiZc3/VI-Patch](https://github.com/ZiZc3/VI-Patch)** — first person and its field of view, no vignette, no depth
   of field, no motion blur, skip intro, and the render resolution patches with HSgod.
 - **[HSgod/ps5-fpsunlocker-gta6](https://github.com/HSgod/ps5-fpsunlocker-gta6)** (GPL-3.0) — the GPU headroom,

@@ -60,6 +60,15 @@ static const struct fw_profile FW_PROFILES[] = {
      * (the fg-mvfg flag directory: 30.0 + 29.9). Without a backport 13.60 leaves ~135 MiB after the game's blocks
      * (PSSR off alone does not change that), so the backport is required. Short sessions only, so tested stays 0. */
     {0x13600000u, "13.60", 0, UINT64_C(0x800299610), 4, 12, 0},
+    /* 14.23 and 14.42: no console data yet, so these carry the generic recipe (fallback 0 = re-read the second
+     * allocator's slot live at arm, 4 buffers, type 12, no early region) and tested stays 0. Named rows only, so the
+     * launch hook logs "14.23"/"14.42" and the loader does not treat the firmware as unknown; the frame-gen alloc
+     * recipe is unverified on 14.x. The VR side's 14.x support (the 1423 Hmd2/VrTracker2 export table and the AV-gate
+     * live-process method) lives in native/m3b3/vr.inc and native/one/ps5fg.c, ported from Ghost VR
+     * (github.com/theghostonline1/Ghost-VR, GPL-3.0). On 14.x the game's own .text is only readable for a fake-signed
+     * (FPKG) copy; a retail copy is refused upstream of here, so these rows never run against unreadable game code. */
+    {0x14230000u, "14.23", 0, 0, 4, 12, 0},
+    {0x14420000u, "14.42", 0, 0, 4, 12, 0},
     /* (after the existing rows: tests/hook_fw_test.c expects 13.00 first and 11.60 second)
      * Base PS5, 4.50 (raw 0x04500005, 2026-11-30): two read-only fwprobe launches observed a
      * matching game fingerprint, the fallback upscaler, and the second allocator already resolved

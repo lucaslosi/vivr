@@ -771,17 +771,45 @@ static void install_cam_hook(pid_t pid, uintptr_t base) {
  * there can run an instruction half written), and the write-back at the game's close landed while the service
  * switched the headset and TV output back (onAppKill) - the console went down 10-25 s after exits (2026-12-10 15:19,
  * 2026-12-11 22:46), and the room setup was lost each time. */
-static const struct {
-    uint64_t va;
+struct av_site {
+    uint64_t va; /* 0 = this site's offset is not known for the running firmware */
     uint8_t len, orig[14], patch[14];
-} g_av_sites[] = {
-    {0x41739b, 6, {0x0f, 0x84, 0xfd, 0x00, 0x00, 0x00}, {0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00}},
-    {0x431ed8, 7, {0x4c, 0x89, 0xe7, 0x4c, 0x89, 0xfe, 0xe8}, {0x31, 0xc0, 0xe9, 0x85, 0x00, 0x00, 0x00}},
-    {0x4173fa, 14, {0x0f, 0xb6, 0x45, 0xc4, 0x24, 0xfd, 0x3c, 0x01, 0x0f, 0x85, 0x09, 0x02, 0x00, 0x00},
-                        {0xe9, 0x12, 0x02, 0x00, 0x00, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90}},
 };
+struct av_profile {
+    const char *name;
+    int use_proc; /* 1 = patch the live service via kernel_proc_* (safe on 14.x); 0 = DMAP page-walk (<= 13.60) */
+    struct av_site sites[3];
+};
+/* 13.60: VIVR's three sites, reached through the kernel's direct map of physical memory (DMAP). */
+static const struct av_profile AV_1360 = {
+    "13.60", 0,
+    {
+        {0x41739b, 6, {0x0f, 0x84, 0xfd, 0x00, 0x00, 0x00}, {0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00}},
+        {0x431ed8, 7, {0x4c, 0x89, 0xe7, 0x4c, 0x89, 0xfe, 0xe8}, {0x31, 0xc0, 0xe9, 0x85, 0x00, 0x00, 0x00}},
+        {0x4173fa, 14, {0x0f, 0xb6, 0x45, 0xc4, 0x24, 0xfd, 0x3c, 0x01, 0x0f, 0x85, 0x09, 0x02, 0x00, 0x00},
+         {0xe9, 0x12, 0x02, 0x00, 0x00, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90}},
+    },
+};
+/* 14.23/14.42: Ghost VR core/fw/firmware.h av[2] (https://github.com/theghostonline1/Ghost-VR, GPL-3.0) - the
+ * PS-VR1-flag gate and checkVideoModeForChangeOutput, the same orig/patch bytes as 13.60 at shifted VAs. Written to
+ * the LIVE service with kernel_proc_* (use_proc = 1): Ghost VR reads every page of this service that way on 14.23
+ * without the kernel-pointer swap that downs a 14.x console, which is why VIVR's DMAP path is disabled on 14.x.
+ * VIVR's third site (the 4K/HDR/120 Hz format gate, 13.60 0x4173fa) has NO 14.x source yet, so it is left va = 0 and
+ * av_set refuses to patch rather than open the gate half way. */
+static const struct av_profile AV_1423 = {
+    "14.23/14.42", 1,
+    {
+        {0x41715b, 6, {0x0f, 0x84, 0xfd, 0x00, 0x00, 0x00}, {0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00}},
+        {0x431a68, 7, {0x4c, 0x89, 0xe7, 0x4c, 0x89, 0xfe, 0xe8}, {0x31, 0xc0, 0xe9, 0x85, 0x00, 0x00, 0x00}},
+        {0, 0, {0}, {0}}, /* 4K/HDR/120 Hz format gate: offset unknown on 14.x */
+    },
+};
+static inline const struct av_profile *av_profile_for(uint32_t fw) {
+    return (fw & 0xffff0000u) >= 0x14000000u ? &AV_1423 : &AV_1360;
+}
 static uint64_t g_av_dmap, g_av_cr3;
-static int g_av_state = -1; /* what the service holds: 1 ours, -1 not written by us (or a write failed) */
+static pid_t g_av_proc_pid = -1; /* the service pid, for the live-process (kernel_proc_*) method */
+static int g_av_state = -1;      /* what the service holds: 1 ours, -1 not written by us (or a write failed) */
 
 static pid_t av_pid(void) {
     int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0};
@@ -829,39 +857,64 @@ static int av_rw(uint64_t va, uint8_t *buf, uint64_t len, int write) {
     return -1;
 }
 
+/* the service's running code through the kernel's per-process reader/writer (safe on 14.x; Ghost VR prepare.c reads
+ * every page of SceSysAvControl this way on 14.23 without a kernel-pointer swap). Same signature as av_rw. */
+static int av_rw_proc(uint64_t va, uint8_t *buf, uint64_t len, int write) {
+    return write ? kernel_proc_copyin(g_av_proc_pid, buf, (intptr_t)va, (size_t)len)
+                 : kernel_proc_copyout(g_av_proc_pid, (intptr_t)va, buf, (size_t)len);
+}
+
 /* 0 when every site holds our bytes (patch) or the service's own. Every site must hold one of the two before
- * any is written. */
+ * any is written. The firmware picks both the site offsets and the method: <= 13.60 the DMAP page-walk, 14.x the
+ * live-process path. If any required site's offset is unknown for the firmware (e.g. the 4K/HDR/120 Hz format gate on
+ * 14.x), nothing is written - the gate is never opened half way. */
 static int av_set(int patch) {
     const uint32_t fw = kernel_get_fw_version();
-    if (!xo_dmap_code_ok(fw)) { /* the sites below are 13.60's code, reached through the direct map: on 14.x that read
-                                 * alone can stop the console */
-        out("ps5-fg: PSVR2 gate: not touched on firmware %#x (its code is execute-only)\n", fw);
-        return -1;
-    }
+    const struct av_profile *ap = av_profile_for(fw);
+    const int nsites = (int)(sizeof(ap->sites) / sizeof(ap->sites[0]));
+    for (int i = 0; i < nsites; i++)
+        if (ap->sites[i].va == 0 || ap->sites[i].len == 0) {
+            out("ps5-fg: PSVR2 gate: not patched on firmware %#x - site %d's offset is unknown for the %s build (the "
+                "4K/HDR/120Hz format gate has no %s source yet). Nothing was changed.\n", fw, i, ap->name, ap->name);
+            return -1;
+        }
     const pid_t pid = av_pid();
-    const intptr_t proc = pid > 0 ? kernel_get_proc(pid) : 0;
-    uint64_t vmspace = 0, pml4u = 0, cr3 = 0;
-    if (!proc || kernel_copyout(proc + KERNEL_OFFSET_PROC_P_VMSPACE, &vmspace, 8) ||
-        kernel_copyout(vmspace + KERNEL_OFFSET_VMSPACE_VM_PMAP + 0x20, &pml4u, 8) ||
-        kernel_copyout(vmspace + KERNEL_OFFSET_VMSPACE_VM_PMAP + 0x28, &cr3, 8) || !pml4u || !cr3)
+    if (pid <= 0)
         return -1;
-    g_av_dmap = pml4u - cr3;
-    g_av_cr3 = cr3;
-    for (size_t i = 0; i < 3; i++) { /* look before leaping */
+    int (*rw)(uint64_t, uint8_t *, uint64_t, int);
+    if (ap->use_proc) {
+        g_av_proc_pid = pid;
+        rw = av_rw_proc;
+    } else {
+        if (!xo_dmap_code_ok(fw)) { /* the DMAP read of execute-only code can stop a 14.x console */
+            out("ps5-fg: PSVR2 gate: not touched on firmware %#x (its code is execute-only via the direct map)\n", fw);
+            return -1;
+        }
+        const intptr_t proc = kernel_get_proc(pid);
+        uint64_t vmspace = 0, pml4u = 0, cr3 = 0;
+        if (!proc || kernel_copyout(proc + KERNEL_OFFSET_PROC_P_VMSPACE, &vmspace, 8) ||
+            kernel_copyout(vmspace + KERNEL_OFFSET_VMSPACE_VM_PMAP + 0x20, &pml4u, 8) ||
+            kernel_copyout(vmspace + KERNEL_OFFSET_VMSPACE_VM_PMAP + 0x28, &cr3, 8) || !pml4u || !cr3)
+            return -1;
+        g_av_dmap = pml4u - cr3;
+        g_av_cr3 = cr3;
+        rw = av_rw;
+    }
+    for (int i = 0; i < nsites; i++) { /* look before leaping */
         uint8_t cur[14];
-        const uint8_t *mine = g_av_sites[i].patch, *own = g_av_sites[i].orig;
-        if (av_rw(g_av_sites[i].va, cur, g_av_sites[i].len, 0) != 0 ||
-            (memcmp(cur, own, g_av_sites[i].len) != 0 && memcmp(cur, mine, g_av_sites[i].len) != 0))
+        const uint8_t *mine = ap->sites[i].patch, *own = ap->sites[i].orig;
+        if (rw(ap->sites[i].va, cur, ap->sites[i].len, 0) != 0 ||
+            (memcmp(cur, own, ap->sites[i].len) != 0 && memcmp(cur, mine, ap->sites[i].len) != 0))
             return -1;
     }
-    for (size_t i = 0; i < 3; i++) {
+    for (int i = 0; i < nsites; i++) {
         uint8_t bytes[14], cur[14];
-        const uint8_t *want = patch ? g_av_sites[i].patch : g_av_sites[i].orig;
-        if (av_rw(g_av_sites[i].va, cur, g_av_sites[i].len, 0) == 0 && memcmp(cur, want, g_av_sites[i].len) == 0)
+        const uint8_t *want = patch ? ap->sites[i].patch : ap->sites[i].orig;
+        if (rw(ap->sites[i].va, cur, ap->sites[i].len, 0) == 0 && memcmp(cur, want, ap->sites[i].len) == 0)
             continue; /* already so: no write into running code */
-        memcpy(bytes, want, g_av_sites[i].len);
-        if (av_rw(g_av_sites[i].va, bytes, g_av_sites[i].len, 1) != 0 || av_rw(g_av_sites[i].va, cur, g_av_sites[i].len, 0) != 0 ||
-            memcmp(cur, want, g_av_sites[i].len) != 0)
+        memcpy(bytes, want, ap->sites[i].len);
+        if (rw(ap->sites[i].va, bytes, ap->sites[i].len, 1) != 0 || rw(ap->sites[i].va, cur, ap->sites[i].len, 0) != 0 ||
+            memcmp(cur, want, ap->sites[i].len) != 0)
             return -1;
     }
     return 0;
