@@ -26,6 +26,7 @@
 #include "reg_shared.h"
 #include "fw_profiles.h"
 #include "proc_write.h"
+#include "xo_guard.h"
 
 #define TITLE_ID "PPSA38500"
 #define AUTHID_DEBUGGER UINT64_C(0x4800000000010003)
@@ -310,6 +311,12 @@ int M2INJ_PATCH(int pid);
 
 /* Try to install the hook on `pid`. Returns 1 if installed (or already ours), 0 if the process is not ready yet,
  * -1 (M2INJ_VERIFY builds only) if the game is not the build these addresses are for - nothing written. */
+/* the game's code is execute-only (xo_guard.h): none of our checks or hooks can work */
+static int xo_read(int pid, intptr_t addr, void *dst, size_t n) { return mdbg_copyout((pid_t)pid, addr, dst, n); }
+static int game_code_exec_only(pid_t pid) {
+    const intptr_t base = kernel_dynlib_mapbase_addr(pid, 0);
+    return base && xo_probe(xo_read, (int)pid, base + (intptr_t)VA_REG_STUB) == XO_EXEC_ONLY;
+}
 static const char *g_why = ""; /* why the last try_install said "not ready yet" (the wait loop reports it) */
 static int try_install(pid_t pid, uintptr_t *data_out) {
     const uintptr_t base = (uintptr_t)kernel_dynlib_mapbase_addr(pid, 0);
@@ -513,6 +520,12 @@ int main(void) {
         /* a found game normally takes ~150 ms to hook: past 5 s say why not, then every 30 s (else a silent wait) */
         const int since = pid > 0 ? (i - seen_at) * POLL_MS : 0;
         const int tell = pid > 0 && since >= 5000 && (since - 5000) % 30000 < POLL_MS;
+        /* before anything is patched. Not in the first 5 s: early in a launch the pages may not be in yet */
+        if (tell && game_code_exec_only(pid)) {
+            out("the game's code is execute-only (firmware %#x): it runs but cannot be read or changed, so nothing was "
+                "written. A retail copy on firmware 14.x is like this; it is not a wrong game version.\nm2inj: done\n", fw);
+            return 4; /* M2INJ_EXEC_ONLY: the one payload explains it */
+        }
 #ifdef M2INJ_PATCH
         if (pid > 0 && pid != patched) {
             if (!M2INJ_PATCH((int)pid)) {

@@ -37,6 +37,7 @@
 #include "reg_shared.h"
 #include "alloc_shared.h"
 #include "proc_write.h"
+#include "xo_guard.h" /* execute-only code on 14.x */
 
 #include "../vivr_dir.h"
 #include "../vivr_dirs.inc"
@@ -831,6 +832,12 @@ static int av_rw(uint64_t va, uint8_t *buf, uint64_t len, int write) {
 /* 0 when every site holds our bytes (patch) or the service's own. Every site must hold one of the two before
  * any is written. */
 static int av_set(int patch) {
+    const uint32_t fw = kernel_get_fw_version();
+    if (!xo_dmap_code_ok(fw)) { /* the sites below are 13.60's code, reached through the direct map: on 14.x that read
+                                 * alone can stop the console */
+        out("ps5-fg: PSVR2 gate: not touched on firmware %#x (its code is execute-only)\n", fw);
+        return -1;
+    }
     const pid_t pid = av_pid();
     const intptr_t proc = pid > 0 ? kernel_get_proc(pid) : 0;
     uint64_t vmspace = 0, pml4u = 0, cr3 = 0;
@@ -1104,6 +1111,12 @@ int main(void) {
                      "changed.", (fw >> 24) & 0xff, (fw >> 16) & 0xff);
         }
         notify(msg);
+        return 1;
+    }
+    if (m2 == 4) { /* m2inj: execute-only game code (xo_guard.h) */
+        why("the game's code cannot be read or changed on this firmware (a retail copy on 14.x)");
+        out("Nothing was written into the game. A relaunch does not help.\nps5-fg: done\n");
+        notify("VIVR: this copy of the game cannot be modded on this firmware (its code is locked). Nothing was changed.");
         return 1;
     }
     if (m2 == 2 && g_cl_why[0]) { /* no room for our code (cave.inc): what uses it, by name - a relaunch alone does

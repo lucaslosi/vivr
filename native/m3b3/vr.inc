@@ -385,7 +385,7 @@ struct vr_module_info
     uint32_t nseg;
     uint8_t fingerprint[20];
 };
-extern "C" int32_t sceKernelGetModuleInfo(int32_t handle, vr_module_info *info);
+/* sceKernelGetModuleInfo: declared in lsfg_test.cpp (game_base_find) */
 
 /* 13.60 export offsets (HLA's vr_exports_1360.h) and the anchors that prove the build */
 #define HMD2_INITIALIZE 0x2a670u
@@ -1504,7 +1504,8 @@ static uint64_t g_vr_turn_blocks = 0, g_vr_turn_big = 0;
 static float g_vr_turn_max = 0.0f; /* radians, since the last counters line */
 static volatile float g_vr_head_dead = VR_HEAD_DEAD_DEFAULT * 0.017453293f; /* VR_HEAD_DEAD_FLAG, radians */
 static volatile bool g_vr_freeze = false;   /* VR_FREEZE_FLAG: no new pairs (the worker records none) */
-static_assert(GAME_BASE + VR_VA_CAM_SITE + VR_CAM_SITE_LEN == 0xe784d3ull, "vr_cam_entry's return address");
+/* where vr_cam_entry goes on in the game (the base differs per launch on 14.x) */
+extern "C" __attribute__((visibility("hidden"), used)) const uint64_t vr_cam_return = GAME_BASE + VR_VA_CAM_SITE + VR_CAM_SITE_LEN;
 
 /* the head's turn since the reference facing, applied to a camera frame (rows right, forward, up of x y z w; w stays):
  * *head_out gets the pose it stands for; returns the game camera's pitch (radians, up +) before the turn, which the
@@ -3107,14 +3108,14 @@ __asm__(".pushsection .text.vr_cam_entry,\"ax\",@progbits\n"
         "  pop %rdi\n  pop %rsi\n  pop %rdx\n  pop %rcx\n  pop %rax\n"
         "  lea 128(%rsp), %rsp\n"
         "  mov 0x258(%rbx), %rax\n"
-        "  push $0xe784d3\n"
+        "  pushq vr_cam_return(%rip)\n"
         "  ret\n"
         ".size vr_cam_entry, .-vr_cam_entry\n"
         ".popsection\n");
 
 /* the look stub's target (step 3c), after the stub ran the 13 replaced bytes: every register kept as for
  * vr_cam_entry, vr_look_hook(rbx = the look-around helper), then on at the site's next instruction */
-static_assert(GAME_BASE + VR_VA_LOOK_SITE + VR_LOOK_SITE_LEN == 0x4f97490ull, "vr_look_entry's return address");
+extern "C" __attribute__((visibility("hidden"), used)) const uint64_t vr_look_return = GAME_BASE + VR_VA_LOOK_SITE + VR_LOOK_SITE_LEN;
 extern "C" void vr_look_entry(void);
 __asm__(".pushsection .text.vr_look_entry,\"ax\",@progbits\n"
         ".p2align 4\n"
@@ -3147,7 +3148,7 @@ __asm__(".pushsection .text.vr_look_entry,\"ax\",@progbits\n"
         "  pop %r11\n  pop %r10\n  pop %r9\n  pop %r8\n"
         "  pop %rdi\n  pop %rsi\n  pop %rdx\n  pop %rcx\n  pop %rax\n"
         "  lea 128(%rsp), %rsp\n"
-        "  push $0x4f97490\n"
+        "  pushq vr_look_return(%rip)\n"
         "  ret\n"
         ".size vr_look_entry, .-vr_look_entry\n"
         ".popsection\n");
