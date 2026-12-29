@@ -777,7 +777,7 @@ struct av_site {
 };
 struct av_profile {
     const char *name;
-    int use_proc; /* 1 = patch the live service via kernel_proc_* (safe on 14.x); 0 = DMAP page-walk (<= 13.60) */
+    int use_proc; /* 1 = the live service via kernel_proc_* (14.x, untested by us); 0 = DMAP page-walk (<= 13.60) */
     struct av_site sites[3];
 };
 /* 13.60: VIVR's three sites, reached through the kernel's direct map of physical memory (DMAP). */
@@ -792,8 +792,9 @@ static const struct av_profile AV_1360 = {
 };
 /* 14.23/14.42: Ghost VR core/fw/firmware.h av[2] (https://github.com/theghostonline1/Ghost-VR, GPL-3.0) - the
  * PS-VR1-flag gate and checkVideoModeForChangeOutput, the same orig/patch bytes as 13.60 at shifted VAs. Written to
- * the LIVE service with kernel_proc_* (use_proc = 1): Ghost VR reads every page of this service that way on 14.23
- * without the kernel-pointer swap that downs a 14.x console, which is why VIVR's DMAP path is disabled on 14.x.
+ * the LIVE service with kernel_proc_* (use_proc = 1), as Ghost VR's patch_av_service does. NOT known to be safe on
+ * 14.42: the SDK call falls back to a page walk when the debugger call fails, and OpenLeonidaMenu's LOADER.md reports
+ * that touching hidden game code that way takes the console down. Do not fill in the third site without settling that.
  * VIVR's third site (the 4K/HDR/120 Hz format gate, 13.60 0x4173fa) has NO 14.x source yet, so it is left va = 0 and
  * av_set refuses to patch rather than open the gate half way. */
 static const struct av_profile AV_1423 = {
@@ -857,8 +858,8 @@ static int av_rw(uint64_t va, uint8_t *buf, uint64_t len, int write) {
     return -1;
 }
 
-/* the service's running code through the kernel's per-process reader/writer (safe on 14.x; Ghost VR prepare.c reads
- * every page of SceSysAvControl this way on 14.23 without a kernel-pointer swap). Same signature as av_rw. */
+/* the service's running code through the kernel's per-process reader/writer (Ghost VR reads and
+ * patches SceSysAvControl this way on 14.23; untested on 14.42, see AV_1423). Same signature as av_rw. */
 static int av_rw_proc(uint64_t va, uint8_t *buf, uint64_t len, int write) {
     return write ? kernel_proc_copyin(g_av_proc_pid, buf, (intptr_t)va, (size_t)len)
                  : kernel_proc_copyout(g_av_proc_pid, (intptr_t)va, buf, (size_t)len);

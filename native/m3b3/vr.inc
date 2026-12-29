@@ -3739,8 +3739,8 @@ extern "C" int32_t sceKernelDlsym(int32_t handle, const char *name, void **addr)
  * the firmware). Following Ghost VR's psvr2.c order, each export is resolved by sceKernelDlsym first, then by module
  * base + offset.
  * The non-export internals (Hmd2's device start, its cmd fd, and the reprojection ring/mutex it reverse-engineered)
- * have NO 14.x source, so they are left 0 on the 1423 build (internals_known = 0) and their direct pokes are skipped:
- * the exported Open / Reprojection path is used instead. A retail game's .text is unreadable on 14.x, so the loader
+ * have NO 14.x source, so they are left 0 on the 1423 build (internals_known = 0) and their direct pokes are skipped.
+ * Nothing replaces them: without the ring release a wedged BeginFrame stays wedged (vr_ring_release). A retail game's .text is unreadable on 14.x, so the loader
  * refuses to inject this module into a retail copy before any of this runs (native/one/ps5fg.c). */
 struct vr_fw_sym
 {
@@ -4294,14 +4294,14 @@ static void vr_ring_release(void)
 {
     if (!g_vrfw->internals_known)
     {
-        /* the ring context/mutex offsets below are reverse-engineered 13.60 internals with no 14.x source; on an
-         * unknown build we skip the direct drain and let the exported BeginFrame empty a full ring instead */
+        /* the ring context/mutex offsets below are 13.60's, with no 14.x source. There is no substitute: BeginFrame
+         * does not empty a full ring (the comment above), so the headset output stays stopped on this build */
         static bool s_said = false;
         if (!s_said)
         {
             s_said = true;
-            flog(VR_LOG, "vr: the direct ring-release poke is unavailable on build %s (13.60 internals); the exported "
-                         "BeginFrame drains the ring\n", g_vrfw->name);
+            flog(VR_LOG, "vr: BeginFrame is wedged and the ring cannot be emptied on build %s (offsets unknown): "
+                         "the headset output stays stopped\n", g_vrfw->name);
         }
         return;
     }
