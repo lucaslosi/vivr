@@ -1,10 +1,10 @@
 /* cave.inc (included by ps5fg.c after patches.inc) - where frame generation's code goes in the game's text padding at
- * this launch (v0.6, 2026-12-01; the rules are cave_layout.h's). Three pieces: m2inj's reghook blob (usually 0x8f6a000),
- * m3b3c's threadblob (usually 0x8f6b000) and the two world-wait counting stubs (usually 0x8f6af80). Decided once a
+ * this launch (v0.6, 2026-12-01; the rules are cave_layout.h's). Three pieces: m2inj's reghook blob (usually 0x8eca000),
+ * m3b3c's threadblob (usually 0x8ecb000) and the two world-wait counting stubs (usually 0x8ecaf80). Decided once a
  * game process, when m2inj is about to hook it - after the built-in and the players' XML patches are written - so our
- * code goes around everything already there. Before v0.6 any byte in 0x8f6a000..0x8f6c000 made frame generation
+ * code goes around everything already there. Before v0.6 any byte in 0x8eca000..0x8ecc000 made frame generation
  * refuse ("code cave NOT EMPTY"): game packages with VI-Patch fixes baked in (Blossy's 13.60 Pro: the Weather fix at
- * 0x8f6a400) could not use it at all. */
+ * 0x8eca400) could not use it at all. */
 #include "cave_layout.h"
 #include "../vivr_dir.h"
 
@@ -90,12 +90,12 @@ static int one_cave_compute(pid_t pid, uintptr_t base) {
     {
         struct stat st;
         if (stat(VIVR_DIR "ps5-fg-test-cavemove", &st) == 0 && ne < CL_MAX_EXTRA) {
-            extra[ne].va = 0x8f6a000u, extra[ne].len = 0x40u, ne++;
+            extra[ne].va = 0x8eca000u, extra[ne].len = 0x40u, ne++;
             out("code area: TEST " VIVR_DIR "ps5-fg-test-cavemove - the launch hook's usual place counts as taken\n");
         }
     }
-    g_cl[0] = (struct cl_piece){"the launch hook (m2inj)", 0x8f6a000u, one_reghook_len(), 0};
-    g_cl[1] = (struct cl_piece){"the module loader (m3b3c)", 0x8f6b000u, one_threadblob_len(), 0};
+    g_cl[0] = (struct cl_piece){"the launch hook (m2inj)", 0x8eca000u, one_reghook_len(), 0};
+    g_cl[1] = (struct cl_piece){"the module loader (m3b3c)", 0x8ecb000u, one_threadblob_len(), 0};
     g_cl[2] = (struct cl_piece){"the world-wait counters", VA_STUB, CL_STUBS_LEN, 0};
     g_cl[3] = (struct cl_piece){"the VR camera stub", VR_CAM_STUB_PREF, VR_CAM_STUB_LEN, 0};
     /* what already uses the padding: the used runs as fwprobe reports them, each with what wrote it */

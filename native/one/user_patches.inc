@@ -8,7 +8,7 @@
  *            /data/vivr/ps5-fg-xml-<id> (applied at the next launch). The id is a hash of the entry's name and lines, so
  *            an edited entry is a new one and starts switched off.
  *   Safety:  an XML line carries no original bytes, so nothing here can tell a wrong address from a right one. So:
- *            - only entries for this build (AppVer 01.002.001, AppElf eboot.bin), and only when the game's code is
+ *            - only entries for this build (AppVer 01.003.001, AppElf eboot.bin), and only when the game's code is
  *              that build's (the fingerprint regions other than the PSSR check match);
  *            - an entry is written whole or not at all: every line is checked first - inside the eboot, readable,
  *              not on one of frame generation's own sites (hook stubs, GOT and vtable slots, the code cave, the
@@ -19,10 +19,13 @@
 
 #include "xml_patches.h"
 
-#define UP_APPVER "01.002.001" /* the build every address here is for (game_patches.h, fingerprint.h) */
+#define UP_APPVER "01.003.001" /* the build every address here is for (game_patches.h, fingerprint.h) */
 /* the paths: overridable for the host test (tests/user_patches_test.c) */
 #ifndef UP_PSP_XML
 #define UP_PSP_XML "/data/user/patches/xml_prospero/" TITLE_ID ".xml"
+#endif
+#ifndef UP_PSP_XML_ALT
+#define UP_PSP_XML_ALT "/data/user/patches/xml_prospero/" TITLE_ID_ALT ".xml"
 #endif
 #ifndef UP_DIR
 #define UP_DIR VIVR_DIR "ps5-fg-patches"
@@ -59,21 +62,21 @@ static const struct {
     uint32_t va, len;
     const char *what;
 } UP_KEEP[] = {
-    {0x8f678e0u, 0x10u, "frame generation's display-buffer hook (m2inj)"},
-    {0xa3eaa28u, 8u, "frame generation's display-buffer hook (m2inj)"},
-    {0x8f69210u, 0x10u, "frame generation's flip hook (m3b3c)"},
-    {0xa3eb6c0u, 8u, "frame generation's flip hook (m3b3c)"},
-    {0xa3ea780u, 8u, "the menu's controller hook (menu.inc)"},
-    {0x8f67550u, 0x10u, "the PSSR check (frame generation sets it)"},
-    {0xa3ea860u, 8u, "the PSSR check (frame generation sets it)"},
+    {0x8ec78d0u, 0x10u, "frame generation's display-buffer hook (m2inj)"},
+    {0xa346b20u, 8u, "frame generation's display-buffer hook (m2inj)"},
+    {0x8ec9200u, 0x10u, "frame generation's flip hook (m3b3c)"},
+    {0xa3477b8u, 8u, "frame generation's flip hook (m3b3c)"},
+    {0xa346878u, 8u, "the menu's controller hook (menu.inc)"},
+    {0x8ec7540u, 0x10u, "the PSSR check (frame generation sets it)"},
+    {0xa346958u, 8u, "the PSSR check (frame generation sets it)"},
     /* v0.6: no longer the code cave - frame generation's own code goes around the entries written here (cave.inc) */
     {VA_APPLY_SLOT, 8u, "the upscaler hook (mvview)"},
     {VA_APPLY_SLOT_PSSR, 8u, "the upscaler hook (mvview)"},
-    {0x2afbfc0u, 0x100u, "the upscaler the motion vectors come from"},
-    {0x62e8200u, 0xe00u, "the upscaler the motion vectors come from"},
-    {0x62eae60u, 0x800u, "the upscaler the motion vectors come from"},
-    {0xa3eb360u, 0x10u, "the early snapshot's hooks on the PSSR library (mvfg.inc)"},
-    {0xe7c5500u, VA_EBOOT_END - 0xe7c5500u, "frame generation's shared data"},
+    {0x299add0u, 0x100u, "the upscaler the motion vectors come from"},
+    {0x61f6d20u, 0xe00u, "the upscaler the motion vectors come from"},
+    {0x61f9980u, 0x800u, "the upscaler the motion vectors come from"},
+    {0xa347458u, 0x10u, "the early snapshot's hooks on the PSSR library (mvfg.inc)"},
+    {0xda24000u, 0x2b00u, "frame generation's shared data"},
 };
 static int up_overlaps(uint32_t a, uint32_t alen, uint32_t b, uint32_t blen) {
     return a < b + blen && b < a + alen;
@@ -93,7 +96,7 @@ static int up_game_is_ours(pid_t pid, uintptr_t base, char *why, size_t cap) {
 static int up_game_is_ours(pid_t pid, uintptr_t base, char *why, size_t cap) {
     static uint8_t buf[0x1000];
     for (size_t r = 0; r < sizeof(FP_REGIONS) / sizeof(FP_REGIONS[0]); r++) {
-        if (FP_REGIONS[r].va == 0x8f67550u)
+        if (FP_REGIONS[r].va == 0x8ec7540u)
             continue;
         const uint32_t n = FP_REGIONS[r].len;
         if (n > sizeof(buf) || rd(pid, base + FP_REGIONS[r].va, buf, n) != 0) {
@@ -120,7 +123,7 @@ static int up_game_is_ours(pid_t pid, uintptr_t base, char *why, size_t cap) {
 #ifndef UP_ALLOW_WEATHER
 #define UP_ALLOW_WEATHER VIVR_DIR "ps5-fg-allow-weather-fix"
 #endif
-#define UP_WEATHER_HOOK 0x0191bf25u /* XML address of its hook site (a 7-byte cmp turned into a jmp) */
+#define UP_WEATHER_HOOK 0x018cb4ceu /* XML address of its hook site (a 7-byte cmp turned into a jmp) */
 #define UP_CRASH_WHY "crashes the game with frame generation" /* the menu: "Cannot be used: ..." fits one line */
 static int up_known_crash(const char *b, const struct xp_entry *e) {
     struct stat st;
@@ -139,7 +142,7 @@ static int up_known_crash(const char *b, const struct xp_entry *e) {
  * UP_PSP_SETTINGS) into the game after our launch hook is in. Its code entries (VI-Patch's First person, Weather cycle,
  * FOV, Prone, No clothing, ...) use the same text padding as ours, so frame generation's code must keep clear of them
  * too: written over the launch hook, the game ends before it registers its display buffers (console 2026-12-08, the
- * Weather cycle at 0x8f6a000..0x8f6a3f5, twice). Its switch is a hash of the entry (patch-server calc_hash): FNV-1a
+ * Weather cycle at 0x8eca000..0x8eca3f5, twice). Its switch is a hash of the entry (patch-server calc_hash): FNV-1a
  * (signed chars, its stringid.h) of the folder, the file, the entry's Name, Title, AppElf and the AppVer item that
  * matched the game, XOR'ed; an entry not in its switches file is off. */
 #ifndef UP_PSP_SETTINGS
@@ -318,6 +321,9 @@ static void up_load(void) {
         free(up_files[f].buf);
     up_nfiles = up_n = up_want = 0;
     up_load_file(UP_PSP_XML, "xml_prospero/" TITLE_ID ".xml");
+#if !defined(UP_HOST_TEST)
+    up_load_file(UP_PSP_XML_ALT, "xml_prospero/" TITLE_ID_ALT ".xml");
+#endif
     static char names[UP_MAX_FILES][64];
     int nn = 0;
     DIR *d = opendir(UP_DIR);

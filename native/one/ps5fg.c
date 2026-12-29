@@ -47,22 +47,24 @@ extern int m2inj_wait_launch_s; /* m2inj.c: seconds to wait for the launch, < 0 
 int m3b3c_main(void);
 
 #define TITLE_ID "PPSA38500"
+#define TITLE_ID_ALT "PPSA01547"
+static int one_title_match(const char *s) { return memcmp(s, TITLE_ID, 9) == 0 || memcmp(s, TITLE_ID_ALT, 9) == 0; }
 #define AUTHID_DEBUGGER UINT64_C(0x4800000000010003)
-#define VA_REG_DATA 0xe7c6000u            /* m2inj's reg_shared */
-#define VA_APPLY_SLOT (0xa34c4e0u + 13u * 8u)      /* the fallback upscaler's vtable, slot 13 = apply (mvview.inc) */
-#define VA_APPLY_ORIG 0x62eae60u
-#define VA_APPLY_SLOT_PSSR (0xa34c440u + 13u * 8u) /* PSSR upscaler's vtable, slot 13 = apply (mvview.inc) */
-#define VA_APPLY_ORIG_PSSR 0x62e6c60u
-#define VA_STUB 0x8f6af80u                         /* fallback counting stub in the cave's gap after the reghook blob (0x8f6a000 + 3877 bytes; m2r/build.sh checks it ends before here) */
-#define VA_STUB_PSSR 0x8f6afa0u                    /* PSSR counting stub in the cave's gap */
-#define VA_STUB_END 0x8f6b000u                     /* m3b3c's threadblob starts here */
-#define VA_ALLOC_DATA 0xe7c7000u          /* m3b3c's alloc_shared */
-#define VA_EBOOT_END 0xe7c8000u
+#define VA_REG_DATA 0xda24b00u            /* m2inj's reg_shared */
+#define VA_APPLY_SLOT (0xa2a85d0u + 13u * 8u)      /* the fallback upscaler's vtable, slot 13 = apply (mvview.inc) */
+#define VA_APPLY_ORIG 0x61f9980u
+#define VA_APPLY_SLOT_PSSR (0xa2a8530u + 13u * 8u) /* PSSR upscaler's vtable, slot 13 = apply (mvview.inc) */
+#define VA_APPLY_ORIG_PSSR 0x61f5780u
+#define VA_STUB 0x8ecaf80u                         /* fallback counting stub in the cave's gap after the reghook blob (0x8eca000 + 3877 bytes; m2r/build.sh checks it ends before here) */
+#define VA_STUB_PSSR 0x8ecafa0u                    /* PSSR counting stub in the cave's gap */
+#define VA_STUB_END 0x8ecb000u                     /* m3b3c's threadblob starts here */
+#define VA_ALLOC_DATA 0xda25b00u          /* m3b3c's alloc_shared */
+#define VA_EBOOT_END 0xe6e1da8u
 /* the stubs' call counter: in our own .bss between the published upscaler inputs and the VR camera slot. Not the
  * image's last 8 bytes: the PS Patch System's patches keep their data there (Weather cycle + menu, Prone, First person
- * FOV use 0xe7c7fe8..0xe7c7ffc), and their writes there kept the world wait from ever seeing the calls climb. */
-#define VA_COUNT 0xe7c5fe8u
-_Static_assert(0xe7c5500u + 0xd8u <= VA_COUNT && VR_VA_AIM_OK + 8u <= VA_COUNT && VA_COUNT + 8u <= VR_VA_CAM_SLOT,
+ * FOV use 0xda26ae8..0xda26afc), and their writes there kept the world wait from ever seeing the calls climb. */
+#define VA_COUNT 0xda24ae8u
+_Static_assert(0xda24000u + 0xd8u <= VA_COUNT && VR_VA_AIM_OK + 8u <= VA_COUNT && VA_COUNT + 8u <= VR_VA_CAM_SLOT,
                "the world-wait counter is not between the aim hook's marker and the VR camera slot");
 #define LOG_PATH VIVR_DIR "ps5-fg-loader.txt"
 #define LOG_PREV VIVR_DIR "ps5-fg-loader-prev.txt" /* the last report, kept when a new one starts (a crash before the module
@@ -282,7 +284,7 @@ static pid_t find_game(void) {
         memset(&ai, 0, sizeof(ai));
         if (sceKernelGetAppInfo(ki->ki_pid, &ai) == 0 && strstr(ki->ki_comm, "eboot") != NULL)
             for (size_t o = 0; o + 9 <= sizeof(ai); o++)
-                if (memcmp((const char *)&ai + o, TITLE_ID, 9) == 0)
+                if (one_title_match((const char *)&ai + o))
                     found = ki->ki_pid;
         p += ki->ki_structsize;
     }
@@ -802,9 +804,96 @@ static const struct av_profile AV_1423 = {
     {
         {0x41715b, 6, {0x0f, 0x84, 0xfd, 0x00, 0x00, 0x00}, {0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00}},
         {0x431a68, 7, {0x4c, 0x89, 0xe7, 0x4c, 0x89, 0xfe, 0xe8}, {0x31, 0xc0, 0xe9, 0x85, 0x00, 0x00, 0x00}},
-        {0, 0, {0}, {0}}, /* 4K/HDR/120 Hz format gate: offset unknown on 14.x */
+        /* 4K/HDR/120 Hz format gate: the site's offset is not published for 14.x; av_set finds it in the
+         * service's code by its instruction pattern (see av_resolve_1423_third). */
+        {0, 0, {0}, {0}},
     },
 };
+
+/* Resolve the third AV site (the 4K/HDR/120 Hz format gate) on the running 14.x service by scanning its code for
+ * the unique 14-byte pattern of the 13.60 site's sequence:
+ *   0f b6 45 xx 24 fd 3c 01 0f 85 rel32   (movzx eax, byte [rbp+..]; and eax, 0xfd; cmp al, 1; jne <refuse>)
+ * The replacement is an unconditional jmp to the same target (the accept path the 13.60 patch jumps to), padded
+ * with 9 nops. If the service already holds our 14-byte jmp+nops patch (a second payload run in the same boot), the
+ * unique patched form is accepted as already ours. Anything else refuses: never open the gate half way. */
+static int av_resolve_1423_third(const struct av_profile *base, struct av_profile *dst,
+                                 int (*rw)(uint64_t, uint8_t *, uint64_t, int)) {
+    *dst = *base;
+    if (base != &AV_1423 || dst->sites[2].va)
+        return 0;
+    enum { LO = 0x410000, HI = 0x440000, N = HI - LO };
+    static uint8_t code[N];
+    for (uint64_t a = LO; a < HI; a += 0x1000) {
+        if (rw(a, code + (a - LO), 0x1000, 0) != 0)
+            memset(code + (a - LO), 0, 0x1000);
+    }
+    int hit = -1, nhit = 0;
+    for (int i = 0; i + 14 <= N; i++) {
+        const uint8_t *p = code + i;
+        if (p[0] != 0x0f || p[1] != 0xb6 || p[2] != 0x45 || p[4] != 0x24 || p[5] != 0xfd || p[6] != 0x3c ||
+            p[7] != 0x01 || p[8] != 0x0f || p[9] != 0x85)
+            continue;
+        int32_t rel = 0;
+        memcpy(&rel, p + 10, 4);
+        const int64_t target = (int64_t)(LO + i) + 14 + rel;
+        if (target < 0x400000 || target > 0x480000)
+            continue;
+        hit = i;
+        nhit++;
+    }
+    if (nhit == 1) {
+        const uint64_t va = (uint64_t)LO + (uint64_t)hit;
+        const uint8_t *p = code + hit;
+        int32_t rel = 0;
+        memcpy(&rel, p + 10, 4);
+        const uint64_t target = va + 14 + (int64_t)rel;
+        struct av_site *s = &dst->sites[2];
+        memset(s, 0, sizeof(*s));
+        s->va = va;
+        s->len = 14;
+        memcpy(s->orig, p, 14);
+        s->patch[0] = 0xe9;
+        const int32_t pr = (int32_t)(target - (va + 5));
+        memcpy(s->patch + 1, &pr, 4);
+        for (int k = 5; k < 14; k++)
+            s->patch[k] = 0x90;
+        out("ps5-fg: PSVR2 gate: third site found at %#lx (pattern scan)\n", (unsigned long)va);
+        return 0;
+    }
+    /* already patched by an earlier payload in this boot? unique e9 rel32 90*9 in the same range */
+    int phit = -1, nphit = 0;
+    for (int i = 0; i + 14 <= N; i++) {
+        const uint8_t *p = code + i;
+        if (p[0] != 0xe9)
+            continue;
+        int ok = 1;
+        for (int k = 5; k < 14; k++)
+            ok &= p[k] == 0x90;
+        if (!ok)
+            continue;
+        int32_t rel = 0;
+        memcpy(&rel, p + 1, 4);
+        const int64_t target = (int64_t)(LO + i) + 5 + rel;
+        if (target < 0x400000 || target > 0x480000)
+            continue;
+        phit = i;
+        nphit++;
+    }
+    if (nphit == 1) {
+        const uint64_t va = (uint64_t)LO + (uint64_t)phit;
+        struct av_site *s = &dst->sites[2];
+        memset(s, 0, sizeof(*s));
+        s->va = va;
+        s->len = 14;
+        memcpy(s->orig, code + phit, 14); /* restore is not performed on 14.x; keep idempotent */
+        memcpy(s->patch, code + phit, 14);
+        out("ps5-fg: PSVR2 gate: third site at %#lx already holds our patch\n", (unsigned long)va);
+        return 0;
+    }
+    out("ps5-fg: PSVR2 gate: the 4K/HDR/120 Hz format-gate site was not found uniquely on this 14.x service "
+        "(%d original, %d patched matches) - refusing to patch\n", nhit, nphit);
+    return -1;
+}
 static inline const struct av_profile *av_profile_for(uint32_t fw) {
     return (fw & 0xffff0000u) >= 0x14000000u ? &AV_1423 : &AV_1360;
 }
@@ -871,14 +960,9 @@ static int av_rw_proc(uint64_t va, uint8_t *buf, uint64_t len, int write) {
  * 14.x), nothing is written - the gate is never opened half way. */
 static int av_set(int patch) {
     const uint32_t fw = kernel_get_fw_version();
-    const struct av_profile *ap = av_profile_for(fw);
-    const int nsites = (int)(sizeof(ap->sites) / sizeof(ap->sites[0]));
-    for (int i = 0; i < nsites; i++)
-        if (ap->sites[i].va == 0 || ap->sites[i].len == 0) {
-            out("ps5-fg: PSVR2 gate: not patched on firmware %#x - site %d's offset is unknown for the %s build (the "
-                "4K/HDR/120Hz format gate has no %s source yet). Nothing was changed.\n", fw, i, ap->name, ap->name);
-            return -1;
-        }
+    const struct av_profile *base_ap = av_profile_for(fw);
+    struct av_profile resolved;
+    const struct av_profile *ap = base_ap;
     const pid_t pid = av_pid();
     if (pid <= 0)
         return -1;
@@ -901,6 +985,18 @@ static int av_set(int patch) {
         g_av_cr3 = cr3;
         rw = av_rw;
     }
+    if (ap->use_proc) {
+        if (av_resolve_1423_third(base_ap, &resolved, rw) != 0)
+            return -1;
+        ap = &resolved;
+    }
+    const int nsites = (int)(sizeof(ap->sites) / sizeof(ap->sites[0]));
+    for (int i = 0; i < nsites; i++)
+        if (ap->sites[i].va == 0 || ap->sites[i].len == 0) {
+            out("ps5-fg: PSVR2 gate: not patched on firmware %#x - site %d's offset is unknown for the %s build. "
+                "Nothing was changed.\n", fw, i, ap->name);
+            return -1;
+        }
     for (int i = 0; i < nsites; i++) { /* look before leaping */
         uint8_t cur[14];
         const uint8_t *mine = ap->sites[i].patch, *own = ap->sites[i].orig;

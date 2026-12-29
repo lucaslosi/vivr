@@ -1,11 +1,11 @@
 /* cave_layout.h - where frame generation's code goes in the game's text padding (v0.6, 2026-12-01).
  *
- * Our three pieces lived at fixed places in VA 0x8f6a000..0x8f6c000 (the eboot's text padding: past the last code byte,
- * up to .rodata): m2inj's reghook blob at 0x8f6a000, the two world-wait counting stubs at 0x8f6af80 / 0x8f6afa0 and
- * m3b3c's threadblob at 0x8f6b000. Other mods use the same padding - VI-Patch (Ultrawide, FOV, Weather fix, Unlock hidden
+ * Our three pieces lived at fixed places in VA 0x8eca000..0x8ecc000 (the eboot's text padding: past the last code byte,
+ * up to .rodata): m2inj's reghook blob at 0x8eca000, the two world-wait counting stubs at 0x8ecaf80 / 0x8ecafa0 and
+ * m3b3c's threadblob at 0x8ecb000. Other mods use the same padding - VI-Patch (Ultrawide, FOV, Weather fix, Unlock hidden
  * settings) and the PS Patch System's code entries - and game packages with "all fixes" have some of them baked in. With
  * any byte in our 8 KiB in use, frame generation refused ("code cave NOT EMPTY"; Blossy's 13.60 Pro: the Weather fix at
- * 0x8f6a400..0x8f6a5b8 inside the reghook blob's place).
+ * 0x8eca400..0x8eca5b8 inside the reghook blob's place).
  *
  * Now each piece keeps its usual place when that is free (every console that worked before is unchanged), and otherwise
  * goes to the first free stretch of the padding. Taken: every byte that is not the padding byte (the one filling most
@@ -17,8 +17,8 @@
 #include <stdint.h>
 #include <string.h>
 
-#define CL_LO 0x8f69300u   /* the padding: the last code byte is at 0x8f692db (eboot text segment memsz 0x8f692dc) */
-#define CL_HI 0x8f6c000u   /* .rodata starts here (not executable) */
+#define CL_LO 0x8ec9300u   /* the padding: the last code byte is at 0x8f692db (eboot text segment memsz 0x8ec92dc) */
+#define CL_HI 0x8ecc000u   /* .rodata starts here (not executable) */
 #define CL_MARGIN 32u      /* kept clear around anything taken */
 #define CL_ALIGN 0x40u     /* where a moved piece may start */
 #define CL_MAX_EXTRA 96
@@ -37,11 +37,11 @@ static const struct {
     uint32_t va, len;
     const char *who;
 } CL_KNOWN[] = {
-    {0x8f6a220u, 76u, "VI-Patch Ultrawide 21:9 / 32:9"},
-    {0x8f6a270u, 302u, "VI-Patch FOV"},
-    {0x8f6a400u, 506u, "VI-Patch Weather fix"},
-    {0x8f6b880u, 79u, "VI-Patch Unlock hidden settings"},
-    {0x8f6bfa8u, 80u, "VI-Patch FOV"},
+    {0x8eca220u, 76u, "VI-Patch Ultrawide 21:9 / 32:9"},
+    {0x8eca270u, 302u, "VI-Patch FOV"},
+    {0x8eca400u, 506u, "VI-Patch Weather fix"},
+    {0x8ecb880u, 79u, "VI-Patch Unlock hidden settings"},
+    {0x8ecbfa8u, 80u, "VI-Patch FOV"},
 };
 #define CL_NKNOWN (sizeof(CL_KNOWN) / sizeof(CL_KNOWN[0]))
 

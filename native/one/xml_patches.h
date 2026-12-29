@@ -2,7 +2,7 @@
  * players' own patches (user_patches.inc). No I/O and no allocation: the caller hands it a file's text, NUL-terminated.
  *   <Patch>
  *     <TitleID><ID>PPSA38500</ID>...</TitleID>
- *     <Metadata Title=".." Name=".." Note=".." Author=".." PatchVer=".." AppVer="01.002.001" AppElf="eboot.bin">
+ *     <Metadata Title=".." Name=".." Note=".." Author=".." PatchVer=".." AppVer="01.003.001" AppElf="eboot.bin">
  *       <PatchList><Line Type="bytes" Address="0x045ec831" Value="9090909090909090" />...</PatchList>
  *     </Metadata>
  *   </Patch>

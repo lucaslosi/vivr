@@ -438,13 +438,13 @@ static uint64_t dcbp_seg_hook(uint64_t a, uint64_t b, uint64_t c, uint64_t d, ui
     return ((fn6)g_dcbp_rcb_orig)(a, b, c, d, e, f);
 }
 
-/* the eboot's 84 AGC import slots (GOT 0xa3eb460 .. 0xa3eb6f8): which are resolved, i.e. which the game calls */
+/* the eboot's 84 AGC import slots (GOT 0xa347558 .. 0xa3477f0): which are resolved, i.e. which the game calls */
 static void dcbp_log_agc_slots(void)
 {
     char line[4096];
     size_t n = 0;
     int resolved = 0;
-    for (uint64_t rva = 0xa3eb460ull; rva <= 0xa3eb6f8ull; rva += 8)
+    for (uint64_t rva = 0xa347558ull; rva <= 0xa3477f0ull; rva += 8)
     {
         const uint64_t v = *(const volatile uint64_t *)(uintptr_t)(GAME_BASE + rva);
         if (!v)
@@ -540,7 +540,7 @@ static void dcbp_apply_before(void)
     /* the segment hook: only on a writable struct with a callback, and only once per session's struct */
     const uint64_t cbf = *(const volatile uint64_t *)(uintptr_t)(cb + 0x20);
     const uint64_t ud = *(const volatile uint64_t *)(uintptr_t)(cb + 0x28);
-    const bool cbf_in_eboot = cbf >= GAME_BASE && cbf < GAME_BASE + 0xe7c8000ull;
+    const bool cbf_in_eboot = cbf >= GAME_BASE && cbf < GAME_BASE + 0xe6e1da8ull;
     bool installed = false;
     if (cbf == (uint64_t)(uintptr_t)&dcbp_seg_hook)
         installed = g_dcbp_rcb == cb; /* still ours from an earlier dump */

@@ -41,22 +41,25 @@ static int g_gp_vr = 0;
 /* VIVR's one supported game version (PPSA38500). A fingerprint mismatch alone is not "unsupported": a backport of this
  * same version patches bytes in place and still works (the continue path below). So when the fingerprint differs we read
  * the running game's version and only an actual other version, or none readable, is told it is unsupported. */
-#define SUPPORTED_GAME_VER "01.002.001"
+#define SUPPORTED_GAME_VER "01.003.001"
 /* The running game's version, from its param.json "contentVersion" (PS5 apps store the app version there as a string
  * like "01.002.001" - confirmed against ps-pkg-title-renamer's PS5 reader, github.com/bsgonzalezq/ps-pkg-title-renamer).
  * Tried on the running app's and patch's sandbox mounts first (the patch overlays the app at runtime), then the installed
  * patch/app dirs; the first file that holds the field wins. 1 = read into `ver`, else the version is unknown and the
  * caller falls back to the fingerprint result. */
 static int read_content_version(char *ver, size_t cap) {
-    static const char *const paths[] = {
-        "/mnt/sandbox/pfsmnt/" TITLE_ID "-patch0/sce_sys/param.json",
-        "/mnt/sandbox/pfsmnt/" TITLE_ID "-app0/sce_sys/param.json",
-        "/user/patch/" TITLE_ID "/sce_sys/param.json",
-        "/user/app/" TITLE_ID "/sce_sys/param.json",
-    };
+    static const char *const tids[] = {TITLE_ID, TITLE_ID_ALT};
+    char paths[8][96];
+    size_t npaths = 0;
+    for (size_t t = 0; t < sizeof(tids) / sizeof(tids[0]); t++) {
+        snprintf(paths[npaths++], sizeof(paths[0]), "/mnt/sandbox/pfsmnt/%s-patch0/sce_sys/param.json", tids[t]);
+        snprintf(paths[npaths++], sizeof(paths[0]), "/mnt/sandbox/pfsmnt/%s-app0/sce_sys/param.json", tids[t]);
+        snprintf(paths[npaths++], sizeof(paths[0]), "/user/patch/%s/sce_sys/param.json", tids[t]);
+        snprintf(paths[npaths++], sizeof(paths[0]), "/user/app/%s/sce_sys/param.json", tids[t]);
+    }
     if (cap < 2)
         return 0;
-    for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); i++) {
+    for (size_t i = 0; i < npaths; i++) {
         const int fd = open(paths[i], O_RDONLY);
         if (fd < 0)
             continue;
@@ -264,7 +267,7 @@ int one_verify_game(int pid, uintptr_t base, int native) {
     uint8_t pro_now[3] = {0};
     const int pro = !kept && pssr == FP_PSSR_ORIG_HEAD && stat(VIVR_DIR "ps5-fg-patch-pro-mode", &ks) == 0 &&
                     !g_gp_keep_pssr &&
-                    rd((pid_t)pid, base + 0x62e5f1au, pro_now, sizeof(pro_now)) == 0 &&
+                    rd((pid_t)pid, base + 0x61f4a3au, pro_now, sizeof(pro_now)) == 0 &&
                     memcmp(pro_now, PRO_NOP, sizeof(PRO_NOP)) == 0;
     /* pro mode takes ~1.1 GiB more direct memory than base (console 2026-12-09: 128 MiB free at VR start against
      * 1210, and the headset's 96 MiB reprojection buffer failed), so the TileHeap gives more back: the number in the

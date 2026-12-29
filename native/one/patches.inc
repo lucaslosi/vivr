@@ -23,7 +23,7 @@
 #include "game_patches.h"
 
 #define GP_BASE 0x400000u /* the XML's addresses are the eboot's at its usual base */
-#define GP_STEP_SITE 0x0afab4a0u /* the game's 1/30 s frame step (data): every frame-rate patch rewrites it */
+#define GP_STEP_SITE 0x0af01fe0u /* the game's 1/30 s frame step (data): every frame-rate patch rewrites it */
 
 /* A base PS5 cannot start the game with frame generation unless "GPU memory -1 GiB" is on: the game's one 6236 MiB GPU
  * block no longer fits after our display buffers (a tester's 11.20 log: 6126 MiB left, rc 0x80020023, crash). So on a
@@ -75,9 +75,9 @@ const char *one_no_pool(void) {
  *    1 GiB pool did not fit (black screen). -1 GiB gives that room back (#36 ran PSSR with the block at 4700 MiB,
  *    1536 MiB smaller, for 320 s).
  * A base PS5 has no PSSR: the switch changes nothing there. */
-#define GP_PSSR_STUB 0x8f67550u
-static const uint8_t GP_PSSR_ORIG[16] = {0xff, 0x25, 0x0a, 0x33, 0x48, 0x01, 0x68, 0x06,
-                                         0x01, 0x00, 0x00, 0xe9, 0x80, 0xef, 0xff, 0xff}; /* jmp [GOT]; push; jmp PLT0 */
+#define GP_PSSR_STUB 0x8ec7540u
+static const uint8_t GP_PSSR_ORIG[16] = {0xff, 0x25, 0x12, 0xf4, 0x47, 0x01, 0x68, 0x07,
+                                         0x01, 0x00, 0x00, 0xe9, 0x70, 0xef, 0xff, 0xff}; /* jmp [GOT]; push; jmp PLT0 */
 static const uint8_t GP_PSSR_OFF[3] = {0x31, 0xc0, 0xc3};                               /* xor eax,eax; ret */
 static int gp_keep_pssr(void) {
     struct stat st;

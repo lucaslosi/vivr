@@ -26,15 +26,17 @@
 #include "reg_shared.h"
 
 #define TITLE_ID "PPSA38500"
+#define TITLE_ID_ALT "PPSA01547"
+static int m2r_title_match(const char *s) { return memcmp(s, TITLE_ID, 9) == 0 || memcmp(s, TITLE_ID_ALT, 9) == 0; }
 #define AUTHID_DEBUGGER UINT64_C(0x4800000000010003)
 
 /* All VA_* are ELF virtual addresses; the payload adds the image base. */
-#define VA_REG_STUB 0x8f678e0u    /* sceVideoOutRegisterBuffers2 PLT stub */
-#define VA_REG_GOT 0xa3eaa28u     /* expected GOT slot it jumps through */
-#define VA_CAVE 0x8f6a000u        /* a distinct slice of the text padding (0x8f692dc..0x8f6c000) */
-#define VA_CAVE_END 0x8f6c000u
-#define VA_DATA 0xe7c6000u        /* a distinct slice of the .bss tail (0x8f..; 0xe7c54e8..0xe7c8000) */
-#define VA_EBOOT_END 0xe7c8000u
+#define VA_REG_STUB 0x8ec78d0u    /* sceVideoOutRegisterBuffers2 PLT stub */
+#define VA_REG_GOT 0xa346b20u     /* expected GOT slot it jumps through */
+#define VA_CAVE 0x8eca000u        /* a distinct slice of the text padding (0x8ec92dc..0x8ecc000) */
+#define VA_CAVE_END 0x8ecc000u
+#define VA_DATA 0xda24b00u        /* a distinct slice of the .bss tail (0x8f..; 0xe6e1da8..0xe6e1da8) */
+#define VA_EBOOT_END 0xe6e1da8u
 #define BUF_BYTES 33423360ULL
 #define NBUF 4
 
@@ -94,7 +96,7 @@ static pid_t find_game(void) {
         memset(&ai, 0, sizeof(ai));
         if (sceKernelGetAppInfo(ki->ki_pid, &ai) == 0 && strstr(ki->ki_comm, "eboot") != NULL)
             for (size_t o = 0; o + 9 <= sizeof(ai); o++)
-                if (memcmp((const char *)&ai + o, TITLE_ID, 9) == 0)
+                if (m2r_title_match((const char *)&ai + o))
                     found = ki->ki_pid;
         p += ki->ki_structsize;
     }
