@@ -191,10 +191,10 @@ static volatile bool g_vr_aim_ok = false; /* aiming down the sights in first per
  * degrees) through: never written, so 0. VR_VA_FOV_UNZOOMED: that patch's unzoomed field of view (degrees tall; 0 =
  * not first person). Both game .bss the game leaves alone (reg_shared.h) */
 #define VR_AIM_ZOOM_FLAG VIVR_DIR "ps5-fg-vr-aim-zoom"
-#define VR_VA_FOV_ZOOM 0xe7c5fc0u
-#define VR_VA_FOV_UNZOOMED 0xe7c5fc4u
-#define VR_VA_FOV_AIM 0xe7c5fbcu /* float: the field of view aiming in first person is raised to, else 0 (the FOV wrapper) */
-static_assert(VR_VA_FOV_AIM + 4u <= VR_VA_FOV_ZOOM && VR_VA_FOV_AIM >= 0xe7c55d8u,
+#define VR_VA_FOV_ZOOM 0xda24ac0u
+#define VR_VA_FOV_UNZOOMED 0xda24ac4u
+#define VR_VA_FOV_AIM 0xda24abcu /* float: the field of view aiming in first person is raised to, else 0 (the FOV wrapper) */
+static_assert(VR_VA_FOV_AIM + 4u <= VR_VA_FOV_ZOOM && VR_VA_FOV_AIM >= 0xda240d8u,
               "the aim field of view's word is not between the published inputs and the aim zoom's words");
 static_assert(VR_VA_FOV_UNZOOMED + 4u <= VR_VA_LOOK_SLOT, "the aim zoom's words overlap the look hook's slot");
 static volatile bool g_vr_aim_zoom = false; /* VR_AIM_ZOOM_FLAG */
@@ -385,7 +385,7 @@ struct vr_module_info
     uint32_t nseg;
     uint8_t fingerprint[20];
 };
-extern "C" int32_t sceKernelGetModuleInfo(int32_t handle, vr_module_info *info);
+/* sceKernelGetModuleInfo: declared in lsfg_test.cpp (game_base_find) */
 
 /* 13.60 export offsets (HLA's vr_exports_1360.h) and the anchors that prove the build */
 #define HMD2_INITIALIZE 0x2a670u
@@ -542,6 +542,9 @@ static volatile bool g_vr_ui_show = false;              /* VR_UI_DEPTH_SHOW_FLAG
 static volatile uint32_t g_vr_hud_pull = 55;            /* VR_HUD_PULL_FLAG in hundredths (pc.stab bits 8-15) */
 static volatile uint64_t g_vr_fp_press_until = 0;       /* tsc: until then the pad hook adds R3 + D-pad right */
 static uint64_t g_vr_frames = 0, g_vr_ok = 0, g_vr_begin_fails = 0, g_vr_queue_full = 0, g_vr_submit_fails = 0;
+/* 14.x safety: without Hmd2's non-export ring/mutex offsets a full BeginFrame cannot be emptied. Back off between
+ * attempts instead of hammering BeginFrame every frame (the headset keeps its last picture). */
+static uint64_t g_vr_begin_backoff_until = 0, g_vr_wedge_log = 0, g_vr_wedges = 0;
 static uint64_t g_vr_no_frame = 0, g_vr_device_restarts = 0, g_vr_starts = 0, g_vr_stereo_frames = 0;
 static int32_t g_vr_last_begin_rc = 0, g_vr_last_submit_rc = 0, g_vr_last_param_rc = 0;
 /* the registration: one layer set per buffer; kept for as long as it is registered */
@@ -1468,11 +1471,11 @@ static inline bool vr_active(void)
 }
 
 /* ---- step 3: the game camera follows the head (VR-DESIGN.md §6) ----
- * native/one puts a jump into GTA's camera-to-viewport function (0xa776f0) at VR_VA_CAM_SITE, where the function's
+ * native/one puts a jump into GTA's camera-to-viewport function (0x978d40) at VR_VA_CAM_SITE, where the function's
  * stack copy of the camera frame (rbp - 0xe80: rows right, forward, up, then the position; world Z up, console
  * 2026-12-01) is complete and none of it used yet; its stub calls vr_cam_entry while VR_VA_CAM_SLOT holds it
  * (reg_shared.h). vr_cam_hook turns that copy by the head's rotation since the reference facing, so only what is
- * drawn turns: the camera system's own frame (0xd826970), which aiming and movement read, stays the game's, and
+ * drawn turns: the camera system's own frame (0xd7427b0), which aiming and movement read, stays the game's, and
  * nothing builds up from frame to frame. Each turned frame carries a 3-bit tag in its near plane's lowest bits (a
  * change of 1e-7), which reaches the upscaler's inputs bit for bit (+0x40, console 2026-12-01): the block finds the
  * pose its real frame was drawn from by it (vr_cam_lookup) and submits that as the render pose, so Hmd2 corrects
@@ -1504,7 +1507,8 @@ static uint64_t g_vr_turn_blocks = 0, g_vr_turn_big = 0;
 static float g_vr_turn_max = 0.0f; /* radians, since the last counters line */
 static volatile float g_vr_head_dead = VR_HEAD_DEAD_DEFAULT * 0.017453293f; /* VR_HEAD_DEAD_FLAG, radians */
 static volatile bool g_vr_freeze = false;   /* VR_FREEZE_FLAG: no new pairs (the worker records none) */
-static_assert(GAME_BASE + VR_VA_CAM_SITE + VR_CAM_SITE_LEN == 0xe784d3ull, "vr_cam_entry's return address");
+/* where vr_cam_entry goes on in the game (the base differs per launch on 14.x) */
+extern "C" __attribute__((visibility("hidden"), used)) const uint64_t vr_cam_return = GAME_BASE + VR_VA_CAM_SITE + VR_CAM_SITE_LEN;
 
 /* the head's turn since the reference facing, applied to a camera frame (rows right, forward, up of x y z w; w stays):
  * *head_out gets the pose it stands for; returns the game camera's pitch (radians, up +) before the turn, which the
@@ -1600,13 +1604,13 @@ static float vr_cam_turn(float *row, vr_pose *head_out)
     return asinf(fz);
 }
 
-/* step 3b (VR_HEAD_AIM_FLAG): the camera system's frame (GAME 0xd826970) turns where it is published, so aiming, the
+/* step 3b (VR_HEAD_AIM_FLAG): the camera system's frame (GAME 0xd7427b0) turns where it is published, so aiming, the
  * weapon and the crosshair follow the head. The loader's aim stub (reg_shared.h VR_VA_AIM_*) runs the publisher's own
  * call of the setter and then this, while VR_VA_AIM_SLOT holds it; the camera function then draws that turned frame
  * as it is, and vr_cam_hook only tags it with the pose used here. The publisher writes the frame afresh at each call
  * (console 2026-12-06: it changed with every frame read), so the turn does not build up [INFERENCE: unless the game
  * derives the next frame from it] */
-#define VR_AIM_FRAME (GAME_BASE + 0xd826970ull)
+#define VR_AIM_FRAME (GAME_BASE + 0xd7427b0ull)
 static volatile bool g_vr_aim_on = false; /* aim not OFF (VR_HEAD_AIM_FLAG), head tracking on and the aim hook in */
 struct vr_aim_rec
 {
@@ -1619,9 +1623,9 @@ static uint64_t g_vr_aim_calls = 0;
 /* VR_HEAD_AIM_FLAG's number, each step adding copies of the game camera's orientation that turn with the published
  * frame (by the same world rotation, about their own position):
  *   1 = the published frame only: the picture and the crosshair turned, the shots did not (console 2026-12-08)
- *   2 = + the active camera's world matrix, GAME [0xadb8a30] + 0x180 (read in 893 places): the shots follow the head;
+ *   2 = + the active camera's world matrix, GAME [0xad0fd40] + 0x180 (read in 893 places): the shots follow the head;
  *       the first-person arms and gun did not, their shadows did (console 2026-12-08)
- *   3 = + [0xadb8a30] + 0xd40, 4 = + [0xadb8a38] + 0xd0 / 0x3b0 / 0x670 / 0x9a0 / 0xcd0, 5 = + [0xadb8a30] + 0x20:
+ *   3 = + [0xad0fd40] + 0xd40, 4 = + [0xad0fd48] + 0xd0 / 0x3b0 / 0x670 / 0x9a0 / 0xcd0, 5 = + [0xad0fd40] + 0x20:
  *       the copies that still held the game's own orientation at the same position (console 2026-12-08 reads) */
 static volatile int g_vr_aim_mode = 2;
 static volatile bool g_vr_aim_want = false; /* aim follows the head in the view now (vr_poll_flag: per view) */
@@ -1648,10 +1652,10 @@ struct vr_aim_target
     float porig[3], pwrit[3]; /* its position before and as written */
 };
 static vr_aim_target g_vr_aim_tg[] = {
-    {0xadb8a30u, 0x180u, 2, 0, {}, {}, 0, 0, 0, {}, {}}, {0xadb8a30u, 0xd40u, 3, 0, {}, {}, 0, 0, 0, {}, {}},
-    {0xadb8a38u, 0x0d0u, 4, 0, {}, {}, 0, 0, 0, {}, {}}, {0xadb8a38u, 0x3b0u, 4, 0, {}, {}, 0, 0, 0, {}, {}},
-    {0xadb8a38u, 0x670u, 4, 0, {}, {}, 0, 0, 0, {}, {}}, {0xadb8a38u, 0x9a0u, 4, 0, {}, {}, 0, 0, 0, {}, {}},
-    {0xadb8a38u, 0xcd0u, 4, 0, {}, {}, 0, 0, 0, {}, {}}, {0xadb8a30u, 0x020u, 5, 0, {}, {}, 0, 0, 0, {}, {}},
+    {0xad0fd40u, 0x180u, 2, 0, {}, {}, 0, 0, 0, {}, {}}, {0xad0fd40u, 0xd40u, 3, 0, {}, {}, 0, 0, 0, {}, {}},
+    {0xad0fd48u, 0x0d0u, 4, 0, {}, {}, 0, 0, 0, {}, {}}, {0xad0fd48u, 0x3b0u, 4, 0, {}, {}, 0, 0, 0, {}, {}},
+    {0xad0fd48u, 0x670u, 4, 0, {}, {}, 0, 0, 0, {}, {}}, {0xad0fd48u, 0x9a0u, 4, 0, {}, {}, 0, 0, 0, {}, {}},
+    {0xad0fd48u, 0xcd0u, 4, 0, {}, {}, 0, 0, 0, {}, {}}, {0xad0fd40u, 0x020u, 5, 0, {}, {}, 0, 0, 0, {}, {}},
 };
 /* one copy's rows, turned by W = sum_k new_k (old_k .) - the published frame's turn. When the game left the rows as we
  * wrote them, the original from then is the base again, so the turn never builds up on itself */
@@ -1790,13 +1794,13 @@ extern "C" __attribute__((used)) void vr_aim_hook(void)
  * the camera, aiming and the weapon all turn with the head. Cameras blending in the same game frame (g_camTimeMs) get
  * the same delta. Roll stays out (the game camera has none); the pairs are tagged with the head's yaw and pitch only,
  * so Hmd2 corrects the roll and the latency */
-#define VR_CAM_TIME_MS (GAME_BASE + 0xe799610ull)
+#define VR_CAM_TIME_MS (GAME_BASE + 0xe6b5d30ull)
 #define VR_SEAT_FREE_MS 2000u /* vr_look_hook: after sitting down in a vehicle, the game's auto-centre runs this long */
 /* seated in a vehicle: the local player's vehicle (Kuroosh's vice-mod-menu-ps5 offsets.hpp LocalPlayerVeh), set
  * while seated - a car and a helicopter alike - and 0 again on getting out (console 2026-12-10, a guided run, read
  * live). Not the camera frame's near plane (+0x54): 0.15 in some cars' first person, but 0.05 in that run's car and
  * helicopter as on foot - so the comfort switch fired in a helicopter */
-#define VR_VA_PLAYER_VEHICLE 0xdcebce0ull
+#define VR_VA_PLAYER_VEHICLE 0xdc08030ull
 static inline bool vr_seated(void)
 {
     return *(volatile uint64_t *)(uintptr_t)(GAME_BASE + VR_VA_PLAYER_VEHICLE) != 0;
@@ -1807,11 +1811,11 @@ static inline uint64_t vr_vehicle(void)
     return *(volatile uint64_t *)(uintptr_t)(GAME_BASE + VR_VA_PLAYER_VEHICLE);
 }
 /* a two-wheeler: the vehicle's class (its vtable, + GAME_BASE) the Sanchez's (console 2026-12-11, read live: the
- * Sanchez 0xa38dcf8, the Infernus 0xa38d858 - the two differ in one entry, the class descriptor) or the one after it
- * with the same functions (0xa38e198, another two-wheel class [unconfirmed]). The vehicle's +0x20 is its model
+ * Sanchez 0xa2e9de8, the Infernus 0xa38d858 - the two differ in one entry, the class descriptor) or the one after it
+ * with the same functions (0xa2ea288, another two-wheel class [unconfirmed]). The vehicle's +0x20 is its model
  * (+0x60 there: the model's hash) */
-#define VR_VT_TWO_WHEELS_A 0xa38dcf8ull
-#define VR_VT_TWO_WHEELS_B 0xa38e198ull
+#define VR_VT_TWO_WHEELS_A 0xa2e9de8ull
+#define VR_VT_TWO_WHEELS_B 0xa2ea288ull
 static inline bool vr_two_wheels(uint64_t veh)
 {
     if (veh < 0x100000000ull || veh >= 0x80000000000ull)
@@ -1993,7 +1997,7 @@ static volatile bool g_vr_phone_fov = false;
  * few seconds after a put-away and now and then sprinting. With the field of view: other first-person moments at the
  * patch's floor are not the phone. Phone mode rides over 1.5 s of the byte off 2 / 3, so at a put-away it ends as the
  * view widens (~1.1 s after the byte drops) */
-#define VR_VA_PHONE_STATE 0xaf0a4a8u
+#define VR_VA_PHONE_STATE 0xda240d8u
 #define VR_PHONE_STATE_UP 3u
 #define VR_PHONE_STATE_APP 2u
 #define VR_PHONE_STATE_GAP_NS 1500000000ull /* rides over an app's loading screen */
@@ -2112,16 +2116,16 @@ static bool vr_6dof_hold(vr_pose *head)
 #define VR_IDLE_HOLD_FLAG VIVR_DIR "ps5-fg-vr-idle-hold" /* the dead zone's radius in metres; 0 = off */
 #define VR_IDLE_HOLD_DEFAULT 0.02f
 #define VR_IDLE_MOVE_MPS 0.15f /* the root faster than this: walking, driving - the game's position as it is */
-#define VR_VA_PLAYER_PED 0xdcdbcb0ull
-/* the player ped's record and its flags (GET_VEHICLE_PED_IS_IN's handler 0x6aeeb50, its lookup 0x11560): the ped's
- * handle (ped +0x9c, type 3 in bits 17-21), its slot a u16 in the table at [0xdcece58] at (index x the u32 at
- * 0xdcece4c + 0x47), the record slot x [pool +0x478] + [pool +0x470], pool [0xdcece68]; the handler's vehicle is
+#define VR_VA_PLAYER_PED 0xdbf8000ull
+/* the player ped's record and its flags (GET_VEHICLE_PED_IS_IN's handler 0x6a10cc0, its lookup 0x11560): the ped's
+ * handle (ped +0x9c, type 3 in bits 17-21), its slot a u16 in the table at [0xdc09288] at (index x the u32 at
+ * 0xdc0927c + 0x47), the record slot x [pool +0x478] + [pool +0x470], pool [0xdc09298]; the handler's vehicle is
  * +0x8a8 (the last one: kept on foot) under flag 0x20. Read live through two entries, an exit, a shop door and a
  * Triangle with nothing near (2026-12-06): 0x100000 from the entry's start (3.4 s before the seat: the walk, the door)
  * to 0.5 s after the seat, 0x20 seated, 0x200000 with 0x100000 getting out; the door and the empty press left 0 */
-#define VR_VA_REC_STRIDE 0xdcece4cull
-#define VR_VA_REC_SLOTS 0xdcece58ull
-#define VR_VA_REC_POOL 0xdcece68ull
+#define VR_VA_REC_STRIDE 0xdc0927cull
+#define VR_VA_REC_SLOTS 0xdc09288ull
+#define VR_VA_REC_POOL 0xdc09298ull
 #define VR_REC_ENTERING 0x100000u
 #define VR_REC_LEAVING 0x200000u
 #define VR_REC_SEATED 0x20u
@@ -3107,14 +3111,14 @@ __asm__(".pushsection .text.vr_cam_entry,\"ax\",@progbits\n"
         "  pop %rdi\n  pop %rsi\n  pop %rdx\n  pop %rcx\n  pop %rax\n"
         "  lea 128(%rsp), %rsp\n"
         "  mov 0x258(%rbx), %rax\n"
-        "  push $0xe784d3\n"
+        "  pushq vr_cam_return(%rip)\n"
         "  ret\n"
         ".size vr_cam_entry, .-vr_cam_entry\n"
         ".popsection\n");
 
 /* the look stub's target (step 3c), after the stub ran the 13 replaced bytes: every register kept as for
  * vr_cam_entry, vr_look_hook(rbx = the look-around helper), then on at the site's next instruction */
-static_assert(GAME_BASE + VR_VA_LOOK_SITE + VR_LOOK_SITE_LEN == 0x4f97490ull, "vr_look_entry's return address");
+extern "C" __attribute__((visibility("hidden"), used)) const uint64_t vr_look_return = GAME_BASE + VR_VA_LOOK_SITE + VR_LOOK_SITE_LEN;
 extern "C" void vr_look_entry(void);
 __asm__(".pushsection .text.vr_look_entry,\"ax\",@progbits\n"
         ".p2align 4\n"
@@ -3147,7 +3151,7 @@ __asm__(".pushsection .text.vr_look_entry,\"ax\",@progbits\n"
         "  pop %r11\n  pop %r10\n  pop %r9\n  pop %r8\n"
         "  pop %rdi\n  pop %rsi\n  pop %rdx\n  pop %rcx\n  pop %rax\n"
         "  lea 128(%rsp), %rsp\n"
-        "  push $0x4f97490\n"
+        "  pushq vr_look_return(%rip)\n"
         "  ret\n"
         ".size vr_look_entry, .-vr_look_entry\n"
         ".popsection\n");
@@ -3401,7 +3405,7 @@ static bool vr_record_begin(uint64_t seq)
         /* PAUSED: no new frames for VR_MENU_ENTER blocks, or the game's clock (VR_CAM_TIME_MS) stopped for 0.25 s -
          * GTA's settings pages draw the world again behind the menu, and new frames alone turned head tracking and
          * the depth back on there (owner 2026-12-11); while the clock stands still it stays paused. Or GTA's menu
-         * flag (byte 0xadb71ac bit 2, 01.002.001: lowbit's viradio research, credited by VI-Patch - the radio's, and
+         * flag (byte 0xad0e3dc bit 2, 01.002.001: lowbit's viradio research, credited by VI-Patch - the radio's, and
          * up as well for the L1 loadout and the pause menu, console 2026-12-11): the loadout runs on in slow motion,
          * and in 3D at full size, head-tracked, it was "very large" and its parts doubled */
         static uint32_t s_still = 0, s_moving = 0, s_gt = 0;
@@ -3414,7 +3418,7 @@ static bool vr_record_begin(uint64_t seq)
         if (gt != s_gt || !s_gt_tsc)
             s_gt = gt, s_gt_tsc = nt;
         const bool clock_stopped = TSC_NS(s_gt_tsc, nt) > 250000000ull;
-        const bool wheel = (*(volatile uint8_t *)(uintptr_t)(GAME_BASE + 0xadb71acull) & 4u) != 0u;
+        const bool wheel = (*(volatile uint8_t *)(uintptr_t)(GAME_BASE + 0xad0e3dcull) & 4u) != 0u;
         const bool paused = wheel || (g_vr_paused ? s_moving < VR_MENU_LEAVE || clock_stopped
                                                   : s_still >= VR_MENU_ENTER || clock_stopped);
         if (paused != g_vr_paused)
@@ -3727,50 +3731,142 @@ static void vr_notify(const char *msg)
     (void)sceKernelSendNotificationRequest(0, &req, sizeof(req), 0);
 }
 
+extern "C" int32_t sceKernelDlsym(int32_t handle, const char *name, void **addr);
+
+/* Firmware-selected Hmd2/VrTracker2 export offsets.
+ * VIVR bound these for 13.60 only (HLA's vr_exports_1360.h, the HMD2_ and TRK_ #defines above). Ghost VR
+ * (https://github.com/theghostonline1/Ghost-VR, GPL-3.0; pc/ps5xr/runtime/src/vr_exports.h) carries a "1423" table
+ * whose own notes say it covers 14.00, 14.23 and 14.42 - one library build, differing only in a version stamp - so
+ * those offsets apply to this console's 14.42. We list both builds here and pick the one whose Hmd2 rodata anchor
+ * validates in the loaded module (the module has no kernel runtime, so we probe the library itself rather than query
+ * the firmware). Following Ghost VR's psvr2.c order, each export is resolved by sceKernelDlsym first, then by module
+ * base + offset.
+ * The non-export internals (Hmd2's device start, its cmd fd, and the reprojection ring/mutex it reverse-engineered)
+ * have NO 14.x source, so they are left 0 on the 1423 build (internals_known = 0) and their direct pokes are skipped.
+ * Nothing replaces them: without the ring release a wedged BeginFrame stays wedged (vr_ring_release). A retail game's .text is unreadable on 14.x, so the loader
+ * refuses to inject this module into a retail copy before any of this runs (native/one/ps5fg.c). */
+struct vr_fw_sym
+{
+    const char *name;
+    uint32_t off;
+};
+struct vr_fw_exports
+{
+    const char *name;
+    uint32_t hmd2_anchor;
+    const char *hmd2_anchor_text;
+    uint32_t trk_anchor;
+    const char *trk_anchor_text;
+    struct vr_fw_sym init, open, get_fov, rep_qbuf, rep_qdisp, rep_init, rep_enable, rep_disable, rep_begin,
+        rep_predict, rep_set_param, gaze_start, gaze_stop, gaze_result, trk_query, trk_init, trk_register, trk_result;
+    uint32_t device_start, cmd_fd; /* non-exports; 0 = unknown on this firmware */
+    int internals_known;           /* 1 = the device-start / cmd-fd / ring pokes are safe to use */
+};
+
+static const struct vr_fw_exports VR_FW_1360 = {
+    "13.60",
+    HMD2_ANCHOR, HMD2_ANCHOR_TEXT, TRK_ANCHOR, TRK_ANCHOR_TEXT,
+    {"sceHmd2Initialize", HMD2_INITIALIZE}, {"sceHmd2Open", HMD2_OPEN},
+    {"sceHmd2GetFieldOfViewWithoutHandle", HMD2_GET_FOV},
+    {"sceHmd2ReprojectionQueryBufferSizeAlign", HMD2_REP_QUERY_BUFFER},
+    {"sceHmd2ReprojectionQueryDisplayBufferSizeAlign", HMD2_REP_QUERY_DISPLAY},
+    {"sceHmd2ReprojectionInitialize", HMD2_REP_INITIALIZE}, {"sceHmd2ReprojectionEnableVrMode", HMD2_REP_ENABLE},
+    {"sceHmd2ReprojectionDisableVrMode", HMD2_REP_DISABLE}, {"sceHmd2ReprojectionBeginFrame", HMD2_REP_BEGIN},
+    {"sceHmd2ReprojectionGetPredictedDisplayTime", HMD2_REP_PREDICT},
+    {"sceHmd2ReprojectionSetParam", HMD2_REP_SET_PARAM}, {"sceHmd2InternalGazeStart", HMD2_GAZE_START},
+    {"sceHmd2InternalGazeStop", HMD2_GAZE_STOP}, {"sceHmd2GazeGetResult", HMD2_GAZE_RESULT},
+    {"sceVrTracker2QueryMemory", TRK_QUERY_MEMORY}, {"sceVrTracker2Initialize", TRK_INITIALIZE},
+    {"sceVrTracker2RegisterDevice", TRK_REGISTER_DEVICE}, {"sceVrTracker2GetResult", TRK_GET_RESULT},
+    HMD2_DEVICE_START, HMD2_CMD_FD, 1,
+};
+
+/* Ghost VR's 1423 table (14.00 / 14.23 / 14.42). Exported offsets only; the internals are unknown on 14.x. */
+static const struct vr_fw_exports VR_FW_1423 = {
+    "14.00/14.23/14.42",
+    0x7c706u, "Not Initialized", 0x11e8cdu, "MININLIERS-FOR-MULTICAMSTRICTGRAVITYBOOT",
+    {"sceHmd2Initialize", 0x2a220u}, {"sceHmd2Open", 0x2a2f0u}, {"sceHmd2GetFieldOfViewWithoutHandle", 0x274b0u},
+    {"sceHmd2ReprojectionQueryBufferSizeAlign", 0x21530u}, {"sceHmd2ReprojectionQueryDisplayBufferSizeAlign", 0x215b0u},
+    {"sceHmd2ReprojectionInitialize", 0x21670u}, {"sceHmd2ReprojectionEnableVrMode", 0x21b70u},
+    {"sceHmd2ReprojectionDisableVrMode", 0x21c00u}, {"sceHmd2ReprojectionBeginFrame", 0x21d40u},
+    {"sceHmd2ReprojectionGetPredictedDisplayTime", 0x21d50u}, {"sceHmd2ReprojectionSetParam", 0x21d80u},
+    {"sceHmd2InternalGazeStart", 0x316b0u}, {"sceHmd2InternalGazeStop", 0x316d0u}, {"sceHmd2GazeGetResult", 0x35090u},
+    {"sceVrTracker2QueryMemory", 0xe0u}, {"sceVrTracker2Initialize", 0x230u},
+    {"sceVrTracker2RegisterDevice", 0x11e0u}, {"sceVrTracker2GetResult", 0x2890u},
+    0u, 0u, 0,
+};
+
+static const struct vr_fw_exports *const VR_FW_TABLE[] = {&VR_FW_1360, &VR_FW_1423};
+static const struct vr_fw_exports *g_vrfw = &VR_FW_1360;
+
+/* sceKernelDlsym by name first (Ghost VR psvr2.c order), then module base + offset. */
+static void *vr_sym(int32_t handle, uintptr_t base, const struct vr_fw_sym *s)
+{
+    void *fn = nullptr;
+    if (handle >= 0 && s->name && sceKernelDlsym(handle, s->name, &fn) == 0 && fn)
+        return fn;
+    return s->off ? (void *)(base + s->off) : nullptr;
+}
+
 static bool vr_bind(void)
 {
     if (g_vr.hmd2_base && g_vr.trk_base)
         return true;
     const int32_t r1 = sceSysmoduleLoadModule(0x12a);
     const int32_t r2 = sceSysmoduleLoadModule(0x12b);
-    const uintptr_t hb = vr_module_base(0x12a, "libSceHmd2.sprx", HMD2_ANCHOR, HMD2_ANCHOR_TEXT);
-    const uintptr_t tb = vr_module_base(0x12b, "libSceVrTracker2.sprx", TRK_ANCHOR, TRK_ANCHOR_TEXT);
-    flog(VR_LOG, "load Hmd2 0x%08x VrTracker2 0x%08x; bases %p %p (anchors checked)\n", (unsigned)r1, (unsigned)r2,
-         (void *)hb, (void *)tb);
+    int32_t h12a = -1, h12b = -1;
+    sceSysmoduleGetModuleHandleInternal(0x12a, &h12a);
+    sceSysmoduleGetModuleHandleInternal(0x12b, &h12b);
+    /* pick the build whose Hmd2 anchor validates (13.60 or Ghost VR's 1423 = 14.00/14.23/14.42) */
+    uintptr_t hb = 0;
+    for (unsigned i = 0; i < sizeof(VR_FW_TABLE) / sizeof(VR_FW_TABLE[0]); i++)
+    {
+        hb = vr_module_base(0x12a, "libSceHmd2.sprx", VR_FW_TABLE[i]->hmd2_anchor, VR_FW_TABLE[i]->hmd2_anchor_text);
+        if (hb)
+        {
+            g_vrfw = VR_FW_TABLE[i];
+            break;
+        }
+    }
+    const uintptr_t tb =
+        hb ? vr_module_base(0x12b, "libSceVrTracker2.sprx", g_vrfw->trk_anchor, g_vrfw->trk_anchor_text) : 0;
+    flog(VR_LOG, "load Hmd2 0x%08x VrTracker2 0x%08x; bases %p %p; build %s (anchors checked)%s\n", (unsigned)r1,
+         (unsigned)r2, (void *)hb, (void *)tb, hb ? g_vrfw->name : "none",
+         hb && !g_vrfw->internals_known ? " (non-export internals unknown: device-start poke and ring release "
+                                          "disabled; connect the headset before launching)" : "");
     if (!hb || !tb)
     {
-        /* another firmware's headset libraries (every address below is 13.60's): VR stays off, and without a word the
-         * headset just shows the TV picture in its cinematic mode, which looks like VIVR did not load (2026-12-07) */
+        /* none of the known builds matched: VR stays off, and without a word the headset just shows the TV picture in
+         * its cinematic mode, which looks like VIVR did not load (2026-12-07) */
         static bool s_said = false;
         if (!s_said)
         {
             s_said = true;
-            flog(VR_LOG, "VR: the headset libraries are not 13.60's (anchor %s) - VR stays off\n",
+            flog(VR_LOG, "VR: the headset libraries are not a build VIVR knows (anchor %s) - VR stays off\n",
                  !hb ? "of libSceHmd2" : "of libSceVrTracker2");
-            vr_notify("VIVR: VR could not start.\nThis system software's PS VR2 libraries are not the ones VIVR knows "
-                      "(VR needs 13.60). The game stays on the TV.");
+            vr_notify("VIVR: VR could not start.\nThis system software's PS VR2 libraries are not ones VIVR knows. "
+                      "The game stays on the TV.");
         }
         return false;
     }
-    g_vr.init = (int (*)(const void *))(hb + HMD2_INITIALIZE);
-    g_vr.open = (int (*)(int32_t, int32_t, int32_t, const void *))(hb + HMD2_OPEN);
-    g_vr.get_fov = (int (*)(float *))(hb + HMD2_GET_FOV);
-    g_vr.rep_qbuf = (vr_size_align (*)(void))(hb + HMD2_REP_QUERY_BUFFER);
-    g_vr.rep_qdisp = (vr_size_align (*)(void))(hb + HMD2_REP_QUERY_DISPLAY);
-    g_vr.rep_init = (int (*)(const void *, const void *))(hb + HMD2_REP_INITIALIZE);
-    g_vr.rep_enable = (int (*)(uint64_t))(hb + HMD2_REP_ENABLE);
-    g_vr.rep_disable = (int (*)(void))(hb + HMD2_REP_DISABLE);
-    g_vr.rep_begin = (int (*)(uint64_t))(hb + HMD2_REP_BEGIN);
-    g_vr.rep_predict = (int (*)(uint64_t, uint64_t *))(hb + HMD2_REP_PREDICT);
-    g_vr.rep_set_param = (int (*)(uint32_t, uint64_t, const void *, const void *))(hb + HMD2_REP_SET_PARAM);
-    g_vr.device_start = (int (*)(uint64_t, uint64_t))(hb + HMD2_DEVICE_START);
-    g_vr.gaze_start = (int (*)(void))(hb + HMD2_GAZE_START);
-    g_vr.gaze_stop = (int (*)(void))(hb + HMD2_GAZE_STOP);
-    g_vr.gaze_result = (int (*)(const vr_gaze_param *, vr_gaze_result *))(hb + HMD2_GAZE_RESULT);
-    g_vr.trk_query = (int (*)(const void *, void *))(tb + TRK_QUERY_MEMORY);
-    g_vr.trk_init = (int (*)(const void *))(tb + TRK_INITIALIZE);
-    g_vr.trk_register = (int (*)(int32_t, int32_t))(tb + TRK_REGISTER_DEVICE);
-    g_vr.trk_result = (int (*)(const void *, void *))(tb + TRK_GET_RESULT);
+    g_vr.init = (int (*)(const void *))vr_sym(h12a, hb, &g_vrfw->init);
+    g_vr.open = (int (*)(int32_t, int32_t, int32_t, const void *))vr_sym(h12a, hb, &g_vrfw->open);
+    g_vr.get_fov = (int (*)(float *))vr_sym(h12a, hb, &g_vrfw->get_fov);
+    g_vr.rep_qbuf = (vr_size_align (*)(void))vr_sym(h12a, hb, &g_vrfw->rep_qbuf);
+    g_vr.rep_qdisp = (vr_size_align (*)(void))vr_sym(h12a, hb, &g_vrfw->rep_qdisp);
+    g_vr.rep_init = (int (*)(const void *, const void *))vr_sym(h12a, hb, &g_vrfw->rep_init);
+    g_vr.rep_enable = (int (*)(uint64_t))vr_sym(h12a, hb, &g_vrfw->rep_enable);
+    g_vr.rep_disable = (int (*)(void))vr_sym(h12a, hb, &g_vrfw->rep_disable);
+    g_vr.rep_begin = (int (*)(uint64_t))vr_sym(h12a, hb, &g_vrfw->rep_begin);
+    g_vr.rep_predict = (int (*)(uint64_t, uint64_t *))vr_sym(h12a, hb, &g_vrfw->rep_predict);
+    g_vr.rep_set_param = (int (*)(uint32_t, uint64_t, const void *, const void *))vr_sym(h12a, hb, &g_vrfw->rep_set_param);
+    g_vr.device_start = g_vrfw->device_start ? (int (*)(uint64_t, uint64_t))(hb + g_vrfw->device_start) : nullptr;
+    g_vr.gaze_start = (int (*)(void))vr_sym(h12a, hb, &g_vrfw->gaze_start);
+    g_vr.gaze_stop = (int (*)(void))vr_sym(h12a, hb, &g_vrfw->gaze_stop);
+    g_vr.gaze_result = (int (*)(const vr_gaze_param *, vr_gaze_result *))vr_sym(h12a, hb, &g_vrfw->gaze_result);
+    g_vr.trk_query = (int (*)(const void *, void *))vr_sym(h12b, tb, &g_vrfw->trk_query);
+    g_vr.trk_init = (int (*)(const void *))vr_sym(h12b, tb, &g_vrfw->trk_init);
+    g_vr.trk_register = (int (*)(int32_t, int32_t))vr_sym(h12b, tb, &g_vrfw->trk_register);
+    g_vr.trk_result = (int (*)(const void *, void *))vr_sym(h12b, tb, &g_vrfw->trk_result);
     g_vr.hmd2_base = hb;
     g_vr.trk_base = tb;
     return true;
@@ -3798,15 +3894,21 @@ static int vr_init(void)
     int32_t user = -1;
     const int32_t urc = sceUserServiceGetForegroundUser(&user);
     int hmd = g_vr.open(user, 0, 0, nullptr);
-    if (hmd == VR_NO_DEVICE && *(volatile int32_t *)(g_vr.hmd2_base + HMD2_CMD_FD) == -1)
+    if (hmd == VR_NO_DEVICE && g_vrfw->internals_known && g_vr.device_start &&
+        *(volatile int32_t *)(g_vr.hmd2_base + g_vrfw->cmd_fd) == -1)
     {
-        /* Hmd2 was loaded before the headset came up: its module start opens the devices only once */
+        /* Hmd2 was loaded before the headset came up: its module start opens the devices only once. This poke reads
+         * Hmd2's cmd-fd slot and calls its (non-exported) device start, both at build-specific offsets we only have
+         * for 13.60 - skipped on a build whose internals are unknown (g_vrfw->internals_known == 0). */
         const int drc = g_vr.device_start(0, 0);
         g_vr_device_restarts++;
         hmd = g_vr.open(user, 0, 0, nullptr);
         flog(VR_LOG, "Hmd2 devices were closed: device start 0x%08x, cmd fd %d, open again 0x%08x\n", (unsigned)drc,
-             *(volatile int32_t *)(g_vr.hmd2_base + HMD2_CMD_FD), (unsigned)hmd);
+             *(volatile int32_t *)(g_vr.hmd2_base + g_vrfw->cmd_fd), (unsigned)hmd);
     }
+    else if (hmd == VR_NO_DEVICE && !g_vrfw->internals_known)
+        flog(VR_LOG, "Hmd2 reports no device and the device-start poke is unavailable on build %s (its internal "
+                     "offsets are unknown); relying on the exported open path only\n", g_vrfw->name);
     g_vr.hmd = hmd;
     flog(VR_LOG, "init 0x%08x fov 0x%08x (%.3f %.3f %.3f %.3f) user 0x%08x (rc 0x%08x) open 0x%08x\n", (unsigned)irc,
          (unsigned)frc, (double)fov[0], (double)fov[1], (double)fov[2], (double)fov[3], (unsigned)user, (unsigned)urc,
@@ -4195,6 +4297,19 @@ static uint64_t g_vr_release_log = 0; /* process time of the last log line */
 
 static void vr_ring_release(void)
 {
+    if (!g_vrfw->internals_known)
+    {
+        /* the ring context/mutex offsets below are 13.60's, with no 14.x source. There is no substitute: BeginFrame
+         * does not empty a full ring (the comment above), so the headset output stays stopped on this build */
+        static bool s_said = false;
+        if (!s_said)
+        {
+            s_said = true;
+            flog(VR_LOG, "vr: BeginFrame is wedged and the ring cannot be emptied on build %s (offsets unknown): "
+                         "the headset output stays stopped\n", g_vrfw->name);
+        }
+        return;
+    }
     uint8_t *const ring = (uint8_t *)(g_vr.hmd2_base + HMD2_RING_CONTEXT);
     void (*const lock)(void *) = (void (*)(void *))(g_vr.hmd2_base + HMD2_MUTEX_LOCK);
     void (*const unlock)(void *) = (void (*)(void *))(g_vr.hmd2_base + HMD2_MUTEX_UNLOCK);
@@ -4708,14 +4823,34 @@ static void vr_frame(uint64_t frame)
         return;
     }
     const uint64_t b0 = sceKernelGetProcessTime();
+    if (g_vr_begin_backoff_until && b0 < g_vr_begin_backoff_until)
+    {
+        g_vr_no_frame++;
+        g_vr_queue_full++;
+        return;
+    }
     int rb = g_vr.rep_begin(frame);
     for (int t = 0; rb == VR_QUEUE_FULL && t < 60; t++)
     {
         if (t == 20)
             vr_ring_release(); /* full for 20 ms: the queue is wedged, not busy */
+        if (t >= 20 && !g_vrfw->internals_known)
+            break; /* do not keep the game's render thread here when the ring cannot be emptied */
         g_vr_queue_full++;
         usleep(1000);
         rb = g_vr.rep_begin(frame);
+    }
+    if (rb == VR_QUEUE_FULL && !g_vrfw->internals_known)
+    {
+        g_vr_wedges++;
+        g_vr_begin_backoff_until = sceKernelGetProcessTime() + 250000u;
+        if (g_vr_wedge_log == 0 || sceKernelGetProcessTime() - g_vr_wedge_log >= 2000000u)
+        {
+            g_vr_wedge_log = sceKernelGetProcessTime();
+            flog(VR_LOG, "vr: BeginFrame queue-full for 20 ms on build %s (ring offsets unknown): backing off 250 ms "
+                         "between attempts; wedges %llu - the headset keeps its last picture\n",
+                 g_vrfw->name, (unsigned long long)g_vr_wedges);
+        }
     }
     {
         const uint64_t held = sceKernelGetProcessTime() - b0;
@@ -5354,14 +5489,14 @@ static void vr_say_poll(void)
  * session began with that press by hand (console 2026-12-10).
  * Here the press is made once for each view-mode controller, while it is in third person on foot, the game running
  * (not paused) for 3 s - a controller already in first person counts as done, so switching back by hand stays.
- * The controller: the game's registry (count u32 0xd827360, table u64 0xd827368, key 0x2b95ea5e in its home group of
+ * The controller: the game's registry (count u32 0xd7431a0, table u64 0xd7431a8, key 0x2b95ea5e in its home group of
  * 16 slots at +0x10 / +0x18 each 16 bytes, group 0x572bd4 & (count - 1), 0x110 bytes) - VI-Patch's fov_fp.asm isfp;
  * its int +0x98: 0 third person, 2 first person. Only with the patch in the game (the payload's built-in fp-toggle,
  * listed in VR_GAME_PATCHES_FILE): the buttons alone do other things. Not by reading the hook's bytes: the game's code pages are
  * execute-only, and that read crashed the game (console 2026-12-10). At most 3 presses a controller, 3 s apart.
  * [guess: a new controller each load] */
-#define VR_FP_REG_CNT 0xd827360ull
-#define VR_FP_REG_TBL 0xd827368ull
+#define VR_FP_REG_CNT 0xd7431a0ull
+#define VR_FP_REG_TBL 0xd7431a8ull
 #define VR_FP_KEY 0x2b95ea5eu
 #define VR_FP_HASH 0x572bd4u
 static uint64_t vr_fp_ctrl(void)
@@ -5450,18 +5585,18 @@ static bool vr_hmd_present(void)
  * 0x852f9a0 does, only with the renderer up, no reset pending or running and PSSR the active upscaler (kind 5);
  * again every 3 s while APPLIED differs, 8 times at most. The UI layer moves with the scale (upstream #183): HUD in
  * view is off from the request until the new scale runs, then on with that scale's layer (VR_UI_PSSR). */
-#define VR_VA_PSSR_WANT 0xe7c5fb0u
-#define VR_VA_PSSR_APPLIED 0xe7c5fb4u
-static_assert(VR_VA_PSSR_WANT >= 0xe7c55d8u && VR_VA_PSSR_APPLIED + 4u <= VR_VA_FOV_AIM,
+#define VR_VA_PSSR_WANT 0xda24ab0u
+#define VR_VA_PSSR_APPLIED 0xda24ab4u
+static_assert(VR_VA_PSSR_WANT >= 0xda240d8u && VR_VA_PSSR_APPLIED + 4u <= VR_VA_FOV_AIM,
               "the free .bss after mv_pub, below the FOV wrapper's floats");
 /* make_xml.py heat_haze_live: its stub answers "no heat-haze layer" while this byte is 1 (0 as the game starts;
  * vr_haze_poll) */
-#define VR_VA_HAZE_OFF 0xe7c5facu
-static_assert(VR_VA_HAZE_OFF >= 0xe7c55d8u && VR_VA_HAZE_OFF + 4u <= VR_VA_PSSR_WANT, "the free .bss below WANT");
-#define VR_RESET_PENDING (GAME_BASE + 0xe3bdd40ull) /* byte: the game's device-reset request */
-#define VR_IN_RESET (GAME_BASE + 0xe3bdd41ull)      /* byte: 1 while 0x852fa50 runs a reset */
-#define VR_RENDERER_UP (GAME_BASE + 0xe38418cull)   /* byte: the game asks for a reset only when this is 1 */
-#define VR_UPSCALER_KIND (GAME_BASE + 0xb3d2158ull) /* the active upscaler's kind: 5 PSSR, 6 the fallback */
+#define VR_VA_HAZE_OFF 0xda24aacu
+static_assert(VR_VA_HAZE_OFF >= 0xda240d8u && VR_VA_HAZE_OFF + 4u <= VR_VA_PSSR_WANT, "the free .bss below WANT");
+#define VR_RESET_PENDING (GAME_BASE + 0xe2da3c0ull) /* byte: the game's device-reset request */
+#define VR_IN_RESET (GAME_BASE + 0xe2da3c1ull)      /* byte: 1 while 0x852fa50 runs a reset */
+#define VR_RENDERER_UP (GAME_BASE + 0xe2a080cull)   /* byte: the game asks for a reset only when this is 1 */
+#define VR_UPSCALER_KIND (GAME_BASE + 0xb32ed38ull) /* the active upscaler's kind: 5 PSSR, 6 the fallback */
 /* a Pro's VR render resolution with no /data/vivr/ps5-fg-vr-res: PSSR 45 % (native/one/patches.inc GP_VR_PSSR_DEFAULT;
  * the menu's PSSR row, menu.inc mvr_dflt) */
 #define VR_PSSR_DEFAULT 45

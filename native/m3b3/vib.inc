@@ -1,10 +1,10 @@
 /* ---- THE GAME'S CONTROLLER RUMBLE, read (owner 2026-12-05: "what will give us feedback or vibration in the wheel?").
  * GTA sends a steering wheel no force feedback; whether it rumbles the DualSense through libScePad - and so whether
  * that rumble could be passed on to the wheel's motor (the launcher's USB route, native/auto/wheel_usb.inc) - is what
- * this measures. The eboot imports scePadSetVibration (NID yFVnOdGxvZY, GOT eboot+0xa3ea7a8: two motor strengths
- * 0..255, large at +0 and small at +1 of its parameter) and scePadSetTriggerEffect (2JgFB2n9oUM, GOT eboot+0xa3ea7a0:
+ * this measures. The eboot imports scePadSetVibration (NID yFVnOdGxvZY, GOT eboot+0xa3468a0: two motor strengths
+ * 0..255, large at +0 and small at +1 of its parameter) and scePadSetTriggerEffect (2JgFB2n9oUM, GOT eboot+0xa346898:
  * the adaptive triggers; the parameter's byte 0 the trigger mask, L2 1 / R2 2), not scePadSetVibrationMode (NIDs from
- * claimore22/ps5rs libScePad.txt; GOT slots from the eboot's .rela.plt, the same way scePadReadState's 0xa3ea780 reads).
+ * claimore22/ps5rs libScePad.txt; GOT slots from the eboot's .rela.plt, the same way scePadReadState's 0xa346878 reads).
  * Both GOT slots point here (installed with menu.inc's pad hook, only when /data/vivr/ps5-fg-vib-log is there at the
  * game's start - the console went down as the game closed after the first session with them, cause unknown: without
  * the switch the game runs as before them): each call goes to the library unchanged; a change of
@@ -31,12 +31,12 @@
  * ---- */
 #include <sys/socket.h>
 #include <netinet/in.h>
-#define VIB_GOT (GAME_BASE + 0xa3ea7a8ull)  /* scePadSetVibration */
-#define TRIG_GOT (GAME_BASE + 0xa3ea7a0ull) /* scePadSetTriggerEffect */
+#define VIB_GOT (GAME_BASE + 0xa3468a0ull)  /* scePadSetVibration */
+#define TRIG_GOT (GAME_BASE + 0xa346898ull) /* scePadSetTriggerEffect */
 #define VIB_LOG_FLAG VIVR_DIR "ps5-fg-vib-log"
 #define VIB_LOG VIVR_DIR "ps5-vib.txt"
 #define VIB_RING 1024
-#define AO2_GOT_SETATTR (GAME_BASE + 0xa3ea540ull) /* sceAudioOut2PortSetAttributes */
+#define AO2_GOT_SETATTR (GAME_BASE + 0xa346638ull) /* sceAudioOut2PortSetAttributes */
 #define AO_SLOTS 4
 #define VIB_HAP_PORT 47291 /* the launcher's (native/auto/wheel_usb.inc WUSB_HAP_PORT) */
 typedef int32_t (*vib_fn)(int32_t handle, const void *param);
@@ -264,10 +264,10 @@ static void vib_install(void)
     const uint64_t v = *(volatile uint64_t *)(uintptr_t)VIB_GOT, t = *(volatile uint64_t *)(uintptr_t)TRIG_GOT;
     const uint64_t page = VIB_GOT & ~0x3fffull; /* TRIG_GOT and AO2_GOT_SETATTR share it */
     const uint64_t cur = *(volatile uint64_t *)(uintptr_t)AO2_GOT_SETATTR;
-    const bool v_ok = logging && v && !(v >= GAME_BASE && v < GAME_BASE + 0xe7c8000ull);
-    const bool t_ok = logging && t && !(t >= GAME_BASE && t < GAME_BASE + 0xe7c8000ull);
+    const bool v_ok = logging && v && !(v >= GAME_BASE && v < GAME_BASE + 0xe6e1da8ull);
+    const bool t_ok = logging && t && !(t >= GAME_BASE && t < GAME_BASE + 0xe6e1da8ull);
     const bool a_ok =
-        (AO2_GOT_SETATTR & ~0x3fffull) == page && cur && !(cur >= GAME_BASE && cur < GAME_BASE + 0xe7c8000ull);
+        (AO2_GOT_SETATTR & ~0x3fffull) == page && cur && !(cur >= GAME_BASE && cur < GAME_BASE + 0xe6e1da8ull);
     if (!v_ok && !t_ok && !a_ok)
     {
         g_vib_hook_rc = 1;

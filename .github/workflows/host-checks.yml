@@ -30,6 +30,9 @@ jobs:
       - name: Firmware and reghook host test
         run: bash native/m2r/tests/run_hook_fw_test.sh
 
+      - name: Execute-only code guard host test
+        run: bash native/m2r/tests/run_xo_guard_test.sh
+
       - name: Players' XML patches host test
         run: bash native/one/tests/run_user_patches_test.sh
 

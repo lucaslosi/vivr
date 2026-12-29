@@ -645,7 +645,7 @@ static uint64_t fit_vblank(int32_t handle, int n, int32_t *rc_out)
  * bring-up, so it holds whoever applied the patch - the game's code itself cannot be read from inside the game (its
  * text is execute-only). The real-frame period is then never shorter than the game's frame: frame generation OFF
  * keeps the game's pace. */
-#define GT_STEP ((const volatile uint32_t *)(uintptr_t)0x0afab4a0ull) /* the game's frame step (data, RW segment) */
+#define GT_STEP ((const volatile uint32_t *)(uintptr_t)(GAME_BASE + 0xab01fe0ull)) /* the game's frame step (data, RW segment) */
 #define GT_STEP_STOCK 0x3d088889u   /* 1/30 s: as shipped */
 #define GT_STEP_PATCHED 0x39aec33eu /* what every frame-rate patch writes there (game_patches.h, the XML's) */
 static uint32_t g_game_fps = 0; /* the game's frame rate to keep; 0 = free (no cap of ours) */

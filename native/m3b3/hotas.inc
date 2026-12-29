@@ -15,10 +15,10 @@
 #define HOTAS_LOG_FLAG VIVR_DIR "ps5-fg-hotas"
 #define HOTAS_LOG VIVR_DIR "ps5-hotas.txt"
 #define HOTAS_READ_US 4000u
-#define HOTAS_VA_VEHICLE 0xdcebce0ull /* the local player's vehicle (Kuroosh's vice-mod-menu-ps5 LocalPlayerVeh) */
+#define HOTAS_VA_VEHICLE 0xdc08030ull /* the local player's vehicle (Kuroosh's vice-mod-menu-ps5 LocalPlayerVeh) */
 /* the vehicle classes (their vtable, + GAME_BASE; the VR log's vehicle: lines, console 2026-12-11) */
-static const uint64_t HOTAS_VT_HELI[] = {0xa38e638ull /* the Sea Sparrow */};
-static const uint64_t HOTAS_VT_PLANE[] = {0xa38eaf8ull /* the Duster */};
+static const uint64_t HOTAS_VT_HELI[] = {0xa2ea728ull /* the Sea Sparrow */};
+static const uint64_t HOTAS_VT_PLANE[] = {0xa2eabe8ull /* the Duster */};
 extern "C" int32_t scePadOpen(int32_t user, int32_t type, int32_t index, const void *param);
 extern "C" int32_t scePadGetHandle(int32_t user, int32_t type, int32_t index);
 extern "C" int32_t scePadClose(int32_t handle);

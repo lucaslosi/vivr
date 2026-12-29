@@ -16,9 +16,10 @@
 
 /* what ps5fg.c gives user_patches.inc */
 #define TITLE_ID "PPSA38500"
-#define VA_EBOOT_END 0xe7c8000u
-#define VA_APPLY_SLOT (0xa34c4e0u + 13u * 8u)
-#define VA_APPLY_SLOT_PSSR (0xa34c440u + 13u * 8u)
+#define TITLE_ID_ALT "PPSA01547"
+#define VA_EBOOT_END 0xe6e1da8u
+#define VA_APPLY_SLOT (0xa2a85d0u + 13u * 8u)
+#define VA_APPLY_SLOT_PSSR (0xa2a8530u + 13u * 8u)
 #define GP_BASE 0x400000u
 static char g_out[1 << 16];
 static void out(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
@@ -116,7 +117,7 @@ static void test_repo_xml(const char *path) {
     int n = 0;
     uint32_t ids[UP_MAX]; /* as many as the loader keeps */
     while (xp_next_entry(b, len, &pos, &e) && n < UP_MAX) {
-        CHECK(strcmp(e.appver, "01.002.001") == 0, "entry %d AppVer %s", n, e.appver);
+        CHECK(strcmp(e.appver, "01.003.001") == 0, "entry %d AppVer %s", n, e.appver);
         CHECK(strcmp(e.appelf, "eboot.bin") == 0, "entry %d AppElf %s", n, e.appelf);
         CHECK(!e.bad && !e.unsupported && e.nlines > 0, "entry %d \"%s\": bad %d unsupported %d lines %d (%s)", n,
               e.name, e.bad, e.unsupported, e.nlines, e.why);
@@ -129,11 +130,11 @@ static void test_repo_xml(const char *path) {
             size_t lp = e.body;
             char why[XP_WHY_MAX];
             CHECK(xp_next_line(b, e.body_end, &lp, &l, why, sizeof(why)) == XP_LINE_OK, "line 1");
-            CHECK(l.addr == 0x045ec831u && l.len == 8 && l.bytes[0] == 0x90 && l.bytes[7] == 0x90, "line 1 %#x+%u",
+            CHECK(l.addr == 0x0449e2a1u && l.len == 8 && l.bytes[0] == 0x90 && l.bytes[7] == 0x90, "line 1 %#x+%u",
                   l.addr, l.len);
             CHECK(xp_next_line(b, e.body_end, &lp, &l, why, sizeof(why)) == XP_LINE_OK, "line 2");
             CHECK(xp_next_line(b, e.body_end, &lp, &l, why, sizeof(why)) == XP_LINE_OK, "line 3");
-            CHECK(l.addr == 0x0afab4a0u && l.len == 4 && l.bytes[0] == 0x3e && l.bytes[3] == 0x39, "line 3");
+            CHECK(l.addr == 0x0af01fe0u && l.len == 4 && l.bytes[0] == 0x3e && l.bytes[3] == 0x39, "line 3");
             CHECK(xp_next_line(b, e.body_end, &lp, &l, why, sizeof(why)) == XP_LINE_NONE, "only 3 lines");
         }
         if (n < GP_COUNT)
@@ -177,7 +178,7 @@ static void test_edges(void) {
     CHECK(strcmp(e.name, "A & B <1> \"q\" AB &bogus;") == 0, "entities: \"%s\"", e.name);
     CHECK(strcmp(e.note, "x > y") == 0, "'>' inside a value: \"%s\"", e.note);
     CHECK(e.nlines == 1 && !e.bad, "entities: lines %d bad %d", e.nlines, e.bad);
-    CHECK(one_entry("<Patch><Metadata Name=\"empty\" AppVer=\"01.002.001\"/></Patch>", &e) == 1 && e.nlines == 0,
+    CHECK(one_entry("<Patch><Metadata Name=\"empty\" AppVer=\"01.003.001\"/></Patch>", &e) == 1 && e.nlines == 0,
           "self-closed entry");
     CHECK(first_line(ENTRY("Name=\"s\"", "<Line Type=\"bytes\" Address=\"0x500000\" Value=\"90 9 0 91\"/>"), &l,
                      why) == XP_LINE_OK && l.len == 3 && l.bytes[2] == 0x91,
@@ -328,45 +329,45 @@ static void test_apply(const char *repo_xml) {
         snprintf(hex100 + 2 * i, 3, "%02x", 0xc0 | (i & 0x3f));
     char longs[1200];
     snprintf(longs, sizeof(longs),
-             "<Metadata Name=\"Long\" AppVer=\"01.002.001\"><PatchList>"
+             "<Metadata Name=\"Long\" AppVer=\"01.003.001\"><PatchList>"
              "<Line Type=\"bytes\" Address=\"0x00800000\" Value=\"%s\"/>"
              "<Line Type=\"bytes\" Address=\"0x00800400\" Value=\"e9\"/></PatchList></Metadata>\n"
-             "<Metadata Name=\"Fails\" AppVer=\"01.002.001\"><PatchList>"
+             "<Metadata Name=\"Fails\" AppVer=\"01.003.001\"><PatchList>"
              "<Line Type=\"bytes\" Address=\"0x00900000\" Value=\"aa\"/>"
              "<Line Type=\"bytes\" Address=\"0x00900100\" Value=\"%s\"/></PatchList></Metadata>\n",
              hex200, hex100);
     char a[8192];
     snprintf(a, sizeof(a),
              "<Patch><TitleID><ID>PPSA38500</ID></TitleID>\n"
-             "<Metadata Name=\"Good\" AppVer=\"01.002.001\" AppElf=\"eboot.bin\"><PatchList>"
+             "<Metadata Name=\"Good\" AppVer=\"01.003.001\" AppElf=\"eboot.bin\"><PatchList>"
              "<Line Type=\"bytes\" Address=\"0x00500000\" Value=\"11223344\"/></PatchList></Metadata>\n"
-             "<Metadata Name=\"Cave\" AppVer=\"01.002.001\"><PatchList>%s</PatchList></Metadata>\n"
-             "<Metadata Name=\"Blur clash\" AppVer=\"01.002.001\"><PatchList>%s</PatchList></Metadata>\n"
-             "<Metadata Name=\"Overlap good\" AppVer=\"01.002.001\"><PatchList>"
+             "<Metadata Name=\"Cave\" AppVer=\"01.003.001\"><PatchList>%s</PatchList></Metadata>\n"
+             "<Metadata Name=\"Blur clash\" AppVer=\"01.003.001\"><PatchList>%s</PatchList></Metadata>\n"
+             "<Metadata Name=\"Overlap good\" AppVer=\"01.003.001\"><PatchList>"
              "<Line Type=\"bytes\" Address=\"0x00500002\" Value=\"aabb\"/></PatchList></Metadata>\n"
              "<Metadata Name=\"Old version\" AppVer=\"01.000.000\"><PatchList>"
              "<Line Type=\"bytes\" Address=\"0x00700000\" Value=\"55\"/></PatchList></Metadata>\n"
-             "<Metadata Name=\"Mask\" AppVer=\"01.002.001\"><PatchList>"
+             "<Metadata Name=\"Mask\" AppVer=\"01.003.001\"><PatchList>"
              "<Line Type=\"mask\" Address=\"0x00700000\" Value=\"55\"/></PatchList></Metadata>\n"
-             "<Metadata Name=\"Outside\" AppVer=\"01.002.001\"><PatchList>"
+             "<Metadata Name=\"Outside\" AppVer=\"01.003.001\"><PatchList>"
              "<Line Type=\"bytes\" Address=\"0x20000000\" Value=\"55\"/></PatchList></Metadata>\n"
-             "<Metadata Name=\"Noop\" AppVer=\"01.002.001\"><PatchList>"
+             "<Metadata Name=\"Noop\" AppVer=\"01.003.001\"><PatchList>"
              "<Line Type=\"bytes\" Address=\"0x00600000\" Value=\"00000000\"/></PatchList></Metadata>\n"
-             "<Metadata Name=\"60 FPS\" Note=\"the same as the PS Patch System's\" AppVer=\"01.002.001\"><PatchList>"
-             "<Line Type=\"bytes\" Address=\"0x045ec831\" Value=\"9090909090909090\" />"
-             "<Line Type=\"bytes\" Address=\"0x04373ef3\" Value=\"9090909090909090\" />"
-             "<Line Type=\"bytes\" Address=\"0x0afab4a0\" Value=\"3ec3ae39\" /></PatchList></Metadata>\n"
+             "<Metadata Name=\"60 FPS\" Note=\"the same as the PS Patch System's\" AppVer=\"01.003.001\"><PatchList>"
+             "<Line Type=\"bytes\" Address=\"0x0449e2a1\" Value=\"9090909090909090\" />"
+             "<Line Type=\"bytes\" Address=\"0x0411dda6\" Value=\"9090909090909090\" />"
+             "<Line Type=\"bytes\" Address=\"0x0af01fe0\" Value=\"3ec3ae39\" /></PatchList></Metadata>\n"
              /* ImageBase 0 (addresses relative to 0): written 0x400000 higher than written, and checked there */
-             "<Metadata Name=\"Base zero\" AppVer=\"01.002.001\" ImageBase=\"0x00000000\"><PatchList>"
+             "<Metadata Name=\"Base zero\" AppVer=\"01.003.001\" ImageBase=\"0x00000000\"><PatchList>"
              "<Line Type=\"bytes\" Address=\"0x00a80000\" Value=\"77\"/></PatchList></Metadata>\n"
-             "<Metadata Name=\"Base zero blur\" AppVer=\"01.002.001\" ImageBase=\"0x0\"><PatchList>%s</PatchList></Metadata>\n"
-             "<Metadata Name=\"Other elf\" AppVer=\"01.002.001\" AppElf=\"libfoo.prx\"><PatchList>"
+             "<Metadata Name=\"Base zero blur\" AppVer=\"01.003.001\" ImageBase=\"0x0\"><PatchList>%s</PatchList></Metadata>\n"
+             "<Metadata Name=\"Other elf\" AppVer=\"01.003.001\" AppElf=\"libfoo.prx\"><PatchList>"
              "<Line Type=\"bytes\" Address=\"0x00700000\" Value=\"55\"/></PatchList></Metadata>\n"
              "%s"
-             /* v0.6 TEST 3: a Weather fix (its code in the padding, its hook at 0x0191bf25) */
-             "<Metadata Name=\"Weather\" AppVer=\"01.002.001\"><PatchList>"
-             "<Line Type=\"bytes\" Address=\"0x0936a400\" Value=\"803d49c9820400\"/>"
-             "<Line Type=\"bytes\" Address=\"0x0191bf25\" Value=\"e9d6e4a407cccc\"/></PatchList></Metadata>\n"
+             /* v0.6 TEST 3: a Weather fix (its code in the padding, its hook at 0x018cb4ce) */
+             "<Metadata Name=\"Weather\" AppVer=\"01.003.001\"><PatchList>"
+             "<Line Type=\"bytes\" Address=\"0x092ca400\" Value=\"803d49c9820400\"/>"
+             "<Line Type=\"bytes\" Address=\"0x018cb4ce\" Value=\"e9d6e4a407cccc\"/></PatchList></Metadata>\n"
              "</Patch>\n",
              cave, blur, blur0, longs);
     char p[400];
@@ -405,8 +406,8 @@ static void test_apply(const char *repo_xml) {
     CHECK(find("Weather") && find("Weather")->state == UP_NA && up_want == 11, "Weather: unavailable again (want %d)", up_want);
     /* 0.6: a switched-on frame-rate entry ("60 FPS" writes the game's frame step) keeps "40 LOCK" from going on by
      * itself with 120 Hz FORCED (patches.inc) */
-    CHECK(up_wants_site(0x0afab4a0u, 4) == 1, "the frame step is written by a switched-on entry");
-    CHECK(up_wants_site(0x0afab4a4u, 4) == 0, "nothing switched on writes just past the frame step");
+    CHECK(up_wants_site(0x0af01fe0u, 4) == 1, "the frame step is written by a switched-on entry");
+    CHECK(up_wants_site(0x0af01fe4u, 4) == 0, "nothing switched on writes just past the frame step");
 
     g_mem = mmap(NULL, VA_EBOOT_END, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     CHECK(g_mem != MAP_FAILED, "mmap");
@@ -450,7 +451,7 @@ static void test_apply(const char *repo_xml) {
     u = find("Noop");
     CHECK(u->state == UP_ALREADY, "Noop: %d", u->state);
     u = find("60 FPS");
-    CHECK(u->state == UP_APPLIED && g_mem[0x045ec831 - GP_BASE] == 0x90 && g_mem[0x0afab4a0 - GP_BASE] == 0x3e,
+    CHECK(u->state == UP_APPLIED && g_mem[0x0449e2a1 - GP_BASE] == 0x90 && g_mem[0x0af01fe0 - GP_BASE] == 0x3e,
           "60 FPS: %d %s", u->state, u->why);
     CHECK(find("Old version")->state == UP_NA && g_mem[0x300000] == 0, "an unavailable entry stays unwritten");
     /* v0.5.1: a line over 64 bytes goes in (in pieces), and a failed write leaves nothing of its entry behind */
@@ -486,7 +487,7 @@ static void test_apply(const char *repo_xml) {
     up_load();
     up_apply(1, base, want);
     u = find("Good");
-    CHECK(u->state == UP_SKIPPED && strstr(u->why, "not 01.002.001") && g_mem[0x100000] == 0, "gate: %d %s",
+    CHECK(u->state == UP_SKIPPED && strstr(u->why, "not 01.003.001") && g_mem[0x100000] == 0, "gate: %d %s",
           u->state, u->why);
     up_test_gate = 1;
     munmap(g_mem, VA_EBOOT_END);
@@ -497,9 +498,9 @@ static void test_apply(const char *repo_xml) {
 }
 
 /* up_psp_ranges: the PS Patch System's switched-on entries, by its own hash. The three entries and their hashes are the
- * console's (2026-12-08: xml_prospero/!_settings.xml beside the file it hashed): First person fceab323 and Weather cycle
- * ead62af8 on, Weather fix cb2824a1 off. Its hash covers no lines, so these lines are made up. */
-#define PSP_META(name) "<Metadata Title=\"Grand Theft Auto VI\" Name=\"" name "\" AppVer=\"01.002.001\" AppElf=\"eboot.bin\">"
+ * console's (2026-12-08: xml_prospero/!_settings.xml beside the file it hashed): First person 9fedfee4 and Weather cycle
+ * 89d1673f on, Weather fix a82f6966 off. Its hash covers no lines, so these lines are made up. */
+#define PSP_META(name) "<Metadata Title=\"Grand Theft Auto VI\" Name=\"" name "\" AppVer=\"01.003.001\" AppElf=\"eboot.bin\">"
 static void test_psp_ranges(void) {
     snprintf(g_dir, sizeof(g_dir), "/tmp/up-psp-XXXXXX");
     if (!mkdtemp(g_dir)) {
@@ -513,25 +514,25 @@ static void test_psp_ranges(void) {
     snprintf(g_flag, sizeof(g_flag), "%s/xml-", g_dir);
     put(g_psp, "<Patch><TitleID><ID>PPSA38500</ID></TitleID>"
                PSP_META("First person") "<PatchList>"
-               "<Line Type=\"bytes\" Address=\"0x093692e0\" Value=\"9090909090909090909090909090909090909090909090909090909090909090909090909090\"/>"
+               "<Line Type=\"bytes\" Address=\"0x092c92e0\" Value=\"9090909090909090909090909090909090909090909090909090909090909090909090909090\"/>"
                "</PatchList></Metadata>"
                PSP_META("Weather cycle + menu (R3 + D-pad Left)") "<PatchList>"
-               "<Line Type=\"bytes\" Address=\"0x0936a000\" Value=\"c3c3\"/>"
+               "<Line Type=\"bytes\" Address=\"0x092ca000\" Value=\"c3c3\"/>"
                "<Line Type=\"bytes\" Address=\"0x04373ef3\" Value=\"9090\"/>"
-               "<Line Type=\"bytes\" Address=\"0x0936a3ef\" Value=\"c3\"/>"
+               "<Line Type=\"bytes\" Address=\"0x092ca3ef\" Value=\"c3\"/>"
                "</PatchList></Metadata>"
-               PSP_META("Weather fix") "<PatchList><Line Type=\"bytes\" Address=\"0x0936a400\" Value=\"c3\"/></PatchList></Metadata>"
+               PSP_META("Weather fix") "<PatchList><Line Type=\"bytes\" Address=\"0x092ca400\" Value=\"c3\"/></PatchList></Metadata>"
                "</Patch>");
-    put(g_psp_set, "<?xml version=\"1.0\"?>\n<Settings>\n  <Patch hash=\"cb2824a1\" enabled=\"false\" />\n"
-                   "  <Patch hash=\"fceab323\" enabled=\"true\" />\n  <Patch hash=\"ead62af8\" enabled=\"true\" />\n</Settings>\n");
+    put(g_psp_set, "<?xml version=\"1.0\"?>\n<Settings>\n  <Patch hash=\"a82f6966\" enabled=\"false\" />\n"
+                   "  <Patch hash=\"9fedfee4\" enabled=\"true\" />\n  <Patch hash=\"89d1673f\" enabled=\"true\" />\n</Settings>\n");
     up_load();
     uint32_t va[8], len[8];
-    int n = up_psp_ranges(0x8f69300u, 0x8f6c000u, va, len, 8);
+    int n = up_psp_ranges(0x8ec9300u, 0x8ecc000u, va, len, 8);
     CHECK(n == 3, "PS Patch System ranges: %d (3 expected: First person's line across the start, Weather cycle's two)", n);
     if (n == 3) {
-        CHECK(va[0] == 0x8f692e0u && len[0] == 38u, "First person %#x+%u", va[0], len[0]);
-        CHECK(va[1] == 0x8f6a000u && len[1] == 2u, "Weather cycle line 1 %#x+%u", va[1], len[1]);
-        CHECK(va[2] == 0x8f6a3efu && len[2] == 1u, "Weather cycle line 3 %#x+%u", va[2], len[2]);
+        CHECK(va[0] == 0x8ec92e0u && len[0] == 38u, "First person %#x+%u", va[0], len[0]);
+        CHECK(va[1] == 0x8eca000u && len[1] == 2u, "Weather cycle line 1 %#x+%u", va[1], len[1]);
+        CHECK(va[2] == 0x8eca3efu && len[2] == 1u, "Weather cycle line 3 %#x+%u", va[2], len[2]);
     }
     /* up_psp_touches (patches.inc's VR set leaves a patch to such an entry): a switched-on entry's line inside the
      * range, by name; the end exclusive; a switched-off entry's line never */
@@ -540,20 +541,20 @@ static void test_psp_ranges(void) {
               strcmp(who, "Weather cycle + menu (R3 + D-pad Left)") == 0,
           "touches: Weather cycle's 0x04373ef3 line (\"%s\")", who);
     CHECK(up_psp_touches(0x3f73ef5u, 0x3f73f00u, who, sizeof(who)) == 0, "touches: just past that line");
-    CHECK(up_psp_touches(0x8f6a400u, 0x8f6a401u, who, sizeof(who)) == 0, "touches: Weather fix is switched off");
+    CHECK(up_psp_touches(0x8eca400u, 0x8eca401u, who, sizeof(who)) == 0, "touches: Weather fix is switched off");
     /* up_psp_names (cave.inc's no-room reason): every switched-on entry with a line in the padding, quoted, once each,
      * in file order; the switched-off Weather fix never; a full list cut at cap, never overrun */
     char names[160];
-    CHECK(up_psp_names(0x8f69300u, 0x8f6c000u, names, sizeof(names)) == 2 &&
+    CHECK(up_psp_names(0x8ec9300u, 0x8ecc000u, names, sizeof(names)) == 2 &&
               strcmp(names, "\"First person\", \"Weather cycle + menu (R3 + D-pad Left)\"") == 0,
           "names in the padding: %s", names);
-    CHECK(up_psp_names(0x8f6a400u, 0x8f6a401u, names, sizeof(names)) == 0 && names[0] == 0,
+    CHECK(up_psp_names(0x8eca400u, 0x8eca401u, names, sizeof(names)) == 0 && names[0] == 0,
           "names: none at the switched-off Weather fix");
     char small[12];
-    CHECK(up_psp_names(0x8f69300u, 0x8f6c000u, small, sizeof(small)) == 2 && strlen(small) == sizeof(small) - 1,
+    CHECK(up_psp_names(0x8ec9300u, 0x8ecc000u, small, sizeof(small)) == 2 && strlen(small) == sizeof(small) - 1,
           "names: cut at cap (\"%s\")", small);
     /* up_written_at: only entries this payload wrote or found in place - none here (the PS Patch System's are its own) */
-    CHECK(up_written_at(0x8f69300u, 0x8f6c000u) == NULL, "written_at: the PS Patch System's entries are not ours");
+    CHECK(up_written_at(0x8ec9300u, 0x8ecc000u) == NULL, "written_at: the PS Patch System's entries are not ours");
     /* the list (the menu's): the entries switched on there are the PS Patch System's - listed "psp" with their switch,
      * never applied by the payload, even with our own switch on; one switched off there is ours to switch */
     struct up_ent *fp = NULL, *wc = NULL, *wf = NULL;
@@ -568,9 +569,9 @@ static void test_psp_ranges(void) {
     }
     CHECK(fp && wc && wf, "the three entries listed");
     if (fp && wc && wf) {
-        CHECK(fp->state == UP_PSP && fp->psp == 0xfceab323u, "First person: state %d switch %08x", fp->state, fp->psp);
-        CHECK(wc->state == UP_PSP && wc->psp == 0xead62af8u, "Weather cycle: state %d switch %08x", wc->state, wc->psp);
-        CHECK(wf->state == UP_OFF && wf->psp == 0xcb2824a1u, "Weather fix: state %d switch %08x", wf->state, wf->psp);
+        CHECK(fp->state == UP_PSP && fp->psp == 0x9fedfee4u, "First person: state %d switch %08x", fp->state, fp->psp);
+        CHECK(wc->state == UP_PSP && wc->psp == 0x89d1673fu, "Weather cycle: state %d switch %08x", wc->state, wc->psp);
+        CHECK(wf->state == UP_OFF && wf->psp == 0xa82f6966u, "Weather fix: state %d switch %08x", wf->state, wf->psp);
         char flag[400];
         snprintf(flag, sizeof(flag), "%s%08x", g_flag, fp->e.id);
         put(flag, "");
@@ -579,8 +580,8 @@ static void test_psp_ranges(void) {
         up_write_list();
         size_t ll;
         char *list = slurp(g_list, &ll);
-        CHECK(list && strstr(list, "\tpsp\txml_prospero/PPSA38500.xml\tFirst person\t") && strstr(list, "\tfceab323\n") &&
-                  strstr(list, "\tcb2824a1\n"),
+        CHECK(list && strstr(list, "\tpsp\txml_prospero/PPSA38500.xml\tFirst person\t") && strstr(list, "\t9fedfee4\n") &&
+                  strstr(list, "\ta82f6966\n"),
               "the list: First person \"psp\", the switches");
         free(list);
         /* switched off there (no switches file): our own switch applies it */
@@ -590,7 +591,7 @@ static void test_psp_ranges(void) {
     }
     /* no switches file: nothing of the PS Patch System's counts */
     unlink(g_psp_set);
-    CHECK(up_psp_ranges(0x8f69300u, 0x8f6c000u, va, len, 8) == 0, "no switches file");
+    CHECK(up_psp_ranges(0x8ec9300u, 0x8ecc000u, va, len, 8) == 0, "no switches file");
     CHECK(up_psp_touches(0x3f73ef0u, 0x3f73ef4u, who, sizeof(who)) == 0, "touches: no switches file");
     char cmd[400];
     snprintf(cmd, sizeof(cmd), "rm -rf '%s'", g_dir);

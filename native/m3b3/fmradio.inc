@@ -1,7 +1,7 @@
 /* ---- the FM radio mod (mastersword64/GTA6-FM, GPL-3.0; upstream fbf7729, 2026-12-07): its overlay and its pad
  * through the block its payload looks for. The radio's payload draws its own panel and a now-playing widget, and shows
- * them through a fork of this module: the fork keeps a block in the game's free .bss at eboot +0xe7c5800 (between
- * mv_pub at +0xe7c5500 and reg_shared at +0xe7c6000) with two buffers in the game's memory for its pictures, the pad's
+ * them through a fork of this module: the fork keeps a block in the game's free .bss at eboot +0xda24300 (between
+ * mv_pub at +0xda24000 and reg_shared at +0xda24b00) with two buffers in the game's memory for its pictures, the pad's
  * buttons, and where its picture goes. The same block here, in the radio's layout (its src/player/fm_bridge.h), so it
  * works with this build:
  *  - only when /data/gta6-fm exists at bring-up (the radio makes it on its first run): ~10 MiB more from the driver's
@@ -16,7 +16,7 @@
  *    VR the mask is dropped (menu_pad_hook), so the radio never takes the pad from VR gameplay or the VR menu.
  *  The radio sees VIVR through a /data/ps5-lsfg/ folder (vivr_dirs.inc, made before every
  *  launch); not seeing it, the radio writes over our reg_shared. ---- */
-#define FM_BRIDGE_ADDR (GAME_BASE + 0xe7c5800ull)
+#define FM_BRIDGE_ADDR (GAME_BASE + 0xda24300ull)
 #define FM_BRIDGE_MAGIC 0x4742444d46365347ull /* "GS6FMDBG" */
 #define FM_LAYER_MAGIC 0x5259414c4d465347ull  /* "GSFMLAYR" */
 #define FM_DIR "/data/gta6-fm"

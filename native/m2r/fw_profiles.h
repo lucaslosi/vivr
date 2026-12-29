@@ -37,8 +37,8 @@ static const struct fw_profile FW_PROFILES[] = {
     /* 13.00's library address does not apply, the rest is 13.00's recipe (which its comments say behaves "exactly
      * like 11.40" under the backport shim). fwprobe on a PS5 Pro, 11.60 (2026-11-29, 2 runs): the allocator slot is
      * already resolved when m2inj arms (0x8003146c0 both runs), so no fallback is needed; 0x800299610 is mapped but
-     * none of the memory functions. That console's backport leaves the PSSR check (0x8f67550) alone, so the game
-     * picks another upscaler (eboot+0xb3d2b70) instead of the fallback the frame generation reads (+0xb3d2db0), and
+     * none of the memory functions. That console's backport leaves the PSSR check (0x8ec7540) alone, so the game
+     * picks another upscaler (eboot+0xb32f750) instead of the fallback the frame generation reads (+0xb32f990), and
      * the game check fails. fp_solve on its dumped bytes: the 13.00 backport writes 31 c0 c3 there and every other
      * checked byte is identical. With "PSSR off" (native/patch/pssroff.elf) the same console passes the game
      * check (FP_HASH exactly) and uses the fallback upscaler. In a 40 -> 120 session the game registered its display
@@ -60,6 +60,15 @@ static const struct fw_profile FW_PROFILES[] = {
      * (the fg-mvfg flag directory: 30.0 + 29.9). Without a backport 13.60 leaves ~135 MiB after the game's blocks
      * (PSSR off alone does not change that), so the backport is required. Short sessions only, so tested stays 0. */
     {0x13600000u, "13.60", 0, UINT64_C(0x800299610), 4, 12, 0},
+    /* 14.23 and 14.42: no console data yet, so these carry the generic recipe (fallback 0 = re-read the second
+     * allocator's slot live at arm, 4 buffers, type 12, no early region) and tested stays 0. Named rows only, so the
+     * launch hook logs "14.23"/"14.42" and the loader does not treat the firmware as unknown; the frame-gen alloc
+     * recipe is unverified on 14.x. The VR side's 14.x support (the 1423 Hmd2/VrTracker2 export table and the AV-gate
+     * live-process method) lives in native/m3b3/vr.inc and native/one/ps5fg.c, ported from Ghost VR
+     * (github.com/theghostonline1/Ghost-VR, GPL-3.0). On 14.x the game's own .text is only readable for a fake-signed
+     * (FPKG) copy; a retail copy is refused upstream of here, so these rows never run against unreadable game code. */
+    {0x14230000u, "14.23", 0, 0, 4, 12, 0},
+    {0x14420000u, "14.42", 0, 0, 4, 12, 0},
     /* (after the existing rows: tests/hook_fw_test.c expects 13.00 first and 11.60 second)
      * Base PS5, 4.50 (raw 0x04500005, 2026-11-30): two read-only fwprobe launches observed a
      * matching game fingerprint, the fallback upscaler, and the second allocator already resolved
@@ -83,10 +92,10 @@ static const struct fw_profile FW_PROFILES[] = {
  * and pool at the top at registration (want_mod_region; hook2 is not armed). The game caches its PSSR answer before
  * any patch lands; the game check clears it. A 40 -> 120 LSFG session ran (~113 fps shown, 0 failed submissions). */
 static const struct fw_profile FW_1360_NATIVE = {0x13600000u, "13.60 (the game's own eboot)", 1, 0, 4, 12, 1};
-/* the eboot's process param (segment 0x61000001 at 0xa3ed980, "ORBI") holds the SDK version the eboot was built for at
+/* the eboot's process param (segment 0x61000001 at 0xa349af0, "ORBI") holds the SDK version the eboot was built for at
  * +0x10. The stock eboot says 0x0700003810590001 (klog "SDK version: PS4:10590001 PPR:07000038"); a "5.xx+" backport
  * lowers it so older firmwares load the game (the 13.60 row's backport says 0x0500003309590001, "PPR:05000033"). */
-#define FW_SDK_VA 0xa3ed990u
+#define FW_SDK_VA 0xa349b00u
 #define FW_SDK_STOCK UINT64_C(0x0700003810590001)
 /* the profile for this launch: the firmware's row, or on 13.60 the native one when the eboot is the stock one (sdk_ok:
  * the process param was read) and the build is for a Pro (a base PS5's 13.60 recipe is the row + the GPU memory

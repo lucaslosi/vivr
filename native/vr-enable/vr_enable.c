@@ -23,7 +23,8 @@
 #define OUT_DIR VIVR_DIR "ps5-vi-vr"
 #define LOG_PATH OUT_DIR "/vr-enable.txt"
 #define DISABLE_PATH OUT_DIR "/vr-disable"
-#define TITLE_ID "PPSA38500"
+#define TITLE_IDS "PPSA38500, PPSA01547" /* the game under either title ID: each one installed is marked */
+#define TITLE_SQL "titleId IN ('PPSA38500', 'PPSA01547')"
 #define VR_BIT 0x400
 
 typedef struct notify_request {
@@ -59,10 +60,9 @@ static int read_attr(sqlite3 *db, int *rows, int *with_bit, int64_t *first) {
     sqlite3_stmt *st = NULL;
     *rows = *with_bit = 0;
     *first = 0;
-    if (sqlite3_prepare_v2(db, "SELECT val FROM tbl_appinfo WHERE titleId = ?1 AND key = 'ATTRIBUTE3'", -1, &st, NULL) !=
+    if (sqlite3_prepare_v2(db, "SELECT val FROM tbl_appinfo WHERE " TITLE_SQL " AND key = 'ATTRIBUTE3'", -1, &st, NULL) !=
         SQLITE_OK)
         return -1;
-    sqlite3_bind_text(st, 1, TITLE_ID, -1, SQLITE_STATIC);
     int rc;
     while ((rc = sqlite3_step(st)) == SQLITE_ROW) {
         const int64_t v = sqlite3_column_int64(st, 0);
@@ -97,7 +97,7 @@ static int backup(sqlite3 *db, char *path, size_t n) {
 static int run(void) {
     struct stat st;
     const int disable = stat(DISABLE_PATH, &st) == 0;
-    say("vr-enable: %s attribute3 bit 0x%x for %s in %s\n", disable ? "clearing" : "setting", VR_BIT, TITLE_ID,
+    say("vr-enable: %s attribute3 bit 0x%x for %s in %s\n", disable ? "clearing" : "setting", VR_BIT, TITLE_IDS,
         DB_PATH);
     sqlite3 *db = NULL;
     if (sqlite3_open_v2(DB_PATH, &db, SQLITE_OPEN_READWRITE, NULL) != SQLITE_OK) {
@@ -116,7 +116,7 @@ static int run(void) {
         return 1;
     }
     if (rows == 0) {
-        say("the game (%s) is not in the database: install it first\n", TITLE_ID);
+        say("the game (%s) is not in the database: install it first\n", TITLE_IDS);
         sqlite3_close(db);
         toast("VR enable: the game is not installed - nothing changed");
         return 1;
@@ -138,10 +138,10 @@ static int run(void) {
     }
     say("backup: %s\n", bak);
     char *err = NULL;
-    const char *sql = disable ? "BEGIN IMMEDIATE; UPDATE tbl_appinfo SET val = val & ~1024 WHERE titleId = '" TITLE_ID
-                                "' AND key = 'ATTRIBUTE3'; COMMIT;"
-                              : "BEGIN IMMEDIATE; UPDATE tbl_appinfo SET val = val | 1024 WHERE titleId = '" TITLE_ID
-                                "' AND key = 'ATTRIBUTE3'; COMMIT;";
+    const char *sql = disable ? "BEGIN IMMEDIATE; UPDATE tbl_appinfo SET val = val & ~1024 WHERE " TITLE_SQL
+                                " AND key = 'ATTRIBUTE3'; COMMIT;"
+                              : "BEGIN IMMEDIATE; UPDATE tbl_appinfo SET val = val | 1024 WHERE " TITLE_SQL
+                                " AND key = 'ATTRIBUTE3'; COMMIT;";
     if (sqlite3_exec(db, sql, NULL, NULL, &err) != SQLITE_OK) {
         say("the update failed: %s\n", err ? err : "?");
         sqlite3_free(err);

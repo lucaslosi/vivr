@@ -5,334 +5,331 @@
     <ID>PPSA29660</ID>
     <ID>PPSA38500</ID>
   </TitleID>
-  <Metadata Title="the game" Name="60 FPS" Note="Criminal's original. Requires 120 HZ screen and 120 HZ forced on in settings menu of PS Patch System." Author="Criminal" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="60 FPS" Note="Criminal's original. Requires 120 HZ screen and 120 HZ forced on in settings menu of PS Patch System." Author="Criminal" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x045ec831" Value="9090909090909090" />
-      <Line Type="bytes" Address="0x04373ef3" Value="9090909090909090" />
-      <Line Type="bytes" Address="0x0afab4a0" Value="3ec3ae39" />
+      <Line Type="bytes" Address="0x0449e2a1" Value="9090909090909090" />
+      <Line Type="bytes" Address="0x0411dda6" Value="9090909090909090" />
+      <Line Type="bytes" Address="0x0af01fe0" Value="3ec3ae39" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Full refresh (60 Hz: 60 cap, 120 Hz: uncapped)" Note="Untested. Flip rate 0 instead of 1: caps at the screen refresh. 60 Hz screen = 60 without forcing 120 Hz; 120 HZ forced = no cap below 120, use with VRR (Apply to Unsupported Games). Enable only one the game patch." Author="Criminal + flip-rate edit" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Full refresh (60 Hz: 60 cap, 120 Hz: uncapped)" Note="Untested. Flip rate 0 instead of 1: caps at the screen refresh. 60 Hz screen = 60 without forcing 120 Hz; 120 HZ forced = no cap below 120, use with VRR (Apply to Unsupported Games). Enable only one the game patch." Author="Criminal + flip-rate edit" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x045ec831" Value="9090909090909090" />
-      <Line Type="bytes" Address="0x04373ef3" Value="9090909090909090" />
-      <Line Type="bytes" Address="0x0afab4a0" Value="3ec3ae39" />
-      <Line Type="bytes" Address="0x048a3300" Value="be000000004531f690909090" />
-      <Line Type="bytes" Address="0x0891c8a8" Value="be000000004531f690909090" />
-      <Line Type="bytes" Address="0x08922321" Value="be000000004531ff9090909090" />
+      <Line Type="bytes" Address="0x0449e2a1" Value="9090909090909090" />
+      <Line Type="bytes" Address="0x0411dda6" Value="9090909090909090" />
+      <Line Type="bytes" Address="0x0af01fe0" Value="3ec3ae39" />
+      <Line Type="bytes" Address="0x04758240" Value="be000000004531f690909090" />
+      <Line Type="bytes" Address="0x08891658" Value="be000000004531f690909090" />
+      <Line Type="bytes" Address="0x088970d1" Value="be000000004531ff9090909090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="PSSR off (frame generation on backports that keep PSSR)" Note="Makes the game use its non-PSSR upscaler, as the 13.00 backport does: the frame generation reads its motion vectors there. Needed on 11.60 backports that leave the PSSR check alone. Can be combined with one FPS patch." Author="ps5-mvfg" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="PSSR off (frame generation on backports that keep PSSR)" Note="Makes the game use its non-PSSR upscaler, as the 13.00 backport does: the frame generation reads its motion vectors there. Needed on 11.60 backports that leave the PSSR check alone. Can be combined with one FPS patch." Author="ps5-mvfg" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x09367550" Value="31c0c3" />
+      <Line Type="bytes" Address="0x092c7540" Value="31c0c3" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="GPU memory -1 GiB (base PS5 frame generation)" Note="Base PS5: makes the game's single 6236 MiB GPU memory block 1 GiB smaller, so the frame generation's display buffers and memory fit (a base PS5 has ~76 MiB spare, and the game stops at startup without this). Tested on a base PS5, 11.40: plays normally, frame generation runs at stock resolution. Not needed on a PS5 Pro." Author="ps5-mvfg" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="GPU memory -1 GiB (base PS5 frame generation)" Note="Base PS5: makes the game's single 6236 MiB GPU memory block 1 GiB smaller, so the frame generation's display buffers and memory fit (a base PS5 has ~76 MiB spare, and the game stops at startup without this). Tested on a base PS5, 11.40: plays normally, frame generation runs at stock resolution. Not needed on a PS5 Pro." Author="ps5-mvfg" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x0107a3e1" Value="0000c04501000000" />
-      <Line Type="bytes" Address="0x0107a627" Value="0000c04501000000" />
-      <Line Type="bytes" Address="0x0188f3b7" Value="0000c04501000000" />
-      <Line Type="bytes" Address="0x068a230e" Value="0000c04501000000" />
-      <Line Type="bytes" Address="0x06ba2cf2" Value="0000c04501000000" />
-      <Line Type="bytes" Address="0x08880de4" Value="0000c04501000000" />
-      <Line Type="bytes" Address="0x088811d7" Value="0000c04501000000" />
-      <Line Type="bytes" Address="0x089443a4" Value="0000c04501000000" />
-      <Line Type="bytes" Address="0x08f032ec" Value="0000c04501000000" />
-      <Line Type="bytes" Address="0x08f03968" Value="0000c04501000000" />
+      <Line Type="bytes" Address="0x01041dd8" Value="0000c04501000000" />
+      <Line Type="bytes" Address="0x01042009" Value="0000c04501000000" />
+      <Line Type="bytes" Address="0x00c06e3b" Value="0000c04501000000" />
+      <Line Type="bytes" Address="0x067b8558" Value="0000c04501000000" />
+      <Line Type="bytes" Address="0x06ac1db2" Value="0000c04501000000" />
+      <Line Type="bytes" Address="0x087f7794" Value="0000c04501000000" />
+      <Line Type="bytes" Address="0x087f7b84" Value="0000c04501000000" />
+      <Line Type="bytes" Address="0x088b84b4" Value="0000c04501000000" />
+      <Line Type="bytes" Address="0x08e6d8cc" Value="0000c04501000000" />
+      <Line Type="bytes" Address="0x08e6df48" Value="0000c04501000000" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Built-in FPS counter" Note="The game's own FPS / CPU / GPU counter at the bottom of the screen, with its FPS and CPU fields fixed. Uses 36 bytes at 0x09369480 in the code's free tail: check other patches you combine it with do not use that range." Author="ps5-mvfg" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Built-in FPS counter" Note="The game's own FPS / CPU / GPU counter at the bottom of the screen, with its FPS and CPU fields fixed. Uses 36 bytes at 0x09369480 in the code's free tail: check other patches you combine it with do not use that range." Author="ps5-mvfg" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x01b51dec" Value="eb" />
-      <Line Type="bytes" Address="0x056f0d8e" Value="909090909090" />
-      <Line Type="bytes" Address="0x0564aa50" Value="909090909090" />
-      <Line Type="bytes" Address="0x09369480" Value="56488d05c83c04028d710483fe05720383ee05488b0cc8482b0cf04889c8488b0cf25ec3" />
-      <Line Type="bytes" Address="0x01b51e92" Value="e8e975810790909090909090909090909090" />
+      <Line Type="bytes" Address="0x01d4decc" Value="eb" />
+      <Line Type="bytes" Address="0x055cfe0e" Value="909090909090" />
+      <Line Type="bytes" Address="0x055293b0" Value="909090909090" />
+      <Line Type="bytes" Address="0x092c9480" Value="56488d0558d803028d710483fe05720383ee05488b0cc8482b0cf04889c8488b0cf25ec3" />
+      <Line Type="bytes" Address="0x01d4df72" Value="e809b5570790909090909090909090909090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Motion blur off (cleaner generated frames)" Note="Turns the game's motion blur off at both places it is read: the blur smears what frame generation interpolates (fewer smeared edges around the player and cars). Sites from leomars32012-cyber's FPS unlocker, as used by LPZ Framegen (Lilpez). Can be combined with the other patches." Author="leomars32012-cyber / LPZ Framegen" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Motion blur off (cleaner generated frames)" Note="Turns the game's motion blur off at both places it is read: the blur smears what frame generation interpolates (fewer smeared edges around the player and cars). Sites from leomars32012-cyber's FPS unlocker, as used by LPZ Framegen (Lilpez). Can be combined with the other patches." Author="leomars32012-cyber / LPZ Framegen" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x04467792" Value="30c090909090" />
-      <Line Type="bytes" Address="0x068bbf36" Value="30c090909090" />
+      <Line Type="bytes" Address="0x04353ac2" Value="30c090909090" />
+      <Line Type="bytes" Address="0x067d20f6" Value="30c090909090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Locked 40 FPS (120 Hz)" Note="Untested. Flip rate 2 with 120 HZ forced: every 3rd vblank = even 40 fps. Enable only one the game patch." Author="Criminal + flip-rate edit" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Locked 40 FPS (120 Hz)" Note="Untested. Flip rate 2 with 120 HZ forced: every 3rd vblank = even 40 fps. Enable only one the game patch." Author="Criminal + flip-rate edit" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x045ec831" Value="9090909090909090" />
-      <Line Type="bytes" Address="0x04373ef3" Value="9090909090909090" />
-      <Line Type="bytes" Address="0x0afab4a0" Value="3ec3ae39" />
-      <Line Type="bytes" Address="0x048a3300" Value="be020000004531f690909090" />
-      <Line Type="bytes" Address="0x0891c8a8" Value="be020000004531f690909090" />
-      <Line Type="bytes" Address="0x08922321" Value="be020000004531ff9090909090" />
+      <Line Type="bytes" Address="0x0449e2a1" Value="9090909090909090" />
+      <Line Type="bytes" Address="0x0411dda6" Value="9090909090909090" />
+      <Line Type="bytes" Address="0x0af01fe0" Value="3ec3ae39" />
+      <Line Type="bytes" Address="0x04758240" Value="be020000004531f690909090" />
+      <Line Type="bytes" Address="0x08891658" Value="be020000004531f690909090" />
+      <Line Type="bytes" Address="0x088970d1" Value="be020000004531ff9090909090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Skip intro logos" Note="Skips the logo movie at startup." Author="ZiZc3" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Skip intro logos" Note="Skips the logo movie at startup." Author="ZiZc3" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x04877f43" Value="c7470801000000eb0f" />
-      <Line Type="bytes" Address="0x04877f50" Value="817f04a45f0e057502ebe8e940e8ffff" />
+      <Line Type="bytes" Address="0x0472c793" Value="c7470801000000eb0f" />
+      <Line Type="bytes" Address="0x0472c7a0" Value="817f04a45f0e057502ebe8e940e8ffff" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Close game fix" Note="Fixes the hang and the CE-108255-1 error when you close the game from the PS menu after loading a save." Author="Eizovoid" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Close game fix" Note="Fixes the hang and the CE-108255-1 error when you close the game from the PS menu after loading a save." Author="Eizovoid" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x069743b2" Value="01" />
+      <Line Type="bytes" Address="0x068885d2" Value="01" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="PSSR off, Pro mode kept (frame generation)" Note="PS5 Pro: the non-PSSR upscaler frame generation reads, with everything else the Pro gets (its quality settings, memory) left on - use instead of PSSR off. Experimental." Author="ps5-mvfg" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="PSSR off, Pro mode kept (frame generation)" Note="PS5 Pro: the non-PSSR upscaler frame generation reads, with everything else the Pro gets (its quality settings, memory) left on - use instead of PSSR off. Experimental." Author="ps5-mvfg" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066e5f1a" Value="0f1f00" />
+      <Line Type="bytes" Address="0x065f4a3a" Value="0f1f00" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Draw distance 75%" Note="LOD scale 0.75: less CPU and GPU time, things further away switch to simpler models sooner. Enable only one draw distance patch." Author="HSgod" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Draw distance 75%" Note="LOD scale 0.75: less CPU and GPU time, things further away switch to simpler models sooner. Enable only one draw distance patch." Author="HSgod" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x04373f47" Value="b80000403fc5f96ec08905b229820990" />
+      <Line Type="bytes" Address="0x0411ddfa" Value="b80000403fc5f96ec089053f45990990" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Draw distance 50%" Note="LOD scale 0.50: less CPU and GPU time, visible pop-in. Enable only one draw distance patch." Author="HSgod" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Draw distance 50%" Note="LOD scale 0.50: less CPU and GPU time, visible pop-in. Enable only one draw distance patch." Author="HSgod" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x04373f47" Value="b80000003fc5f96ec08905b229820990" />
+      <Line Type="bytes" Address="0x0411ddfa" Value="b80000003fc5f96ec089053f45990990" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Ray-traced sun shadows (PS5 Pro look)" Note="PS5 Pro: ray-traced shadows from the sun (the Pro preset's, one tier lower) on the base preset - sharper, accurate shadows. Costs GPU time in busy places. Experimental." Author="ps5-vi-vr" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Ray-traced sun shadows (PS5 Pro look)" Note="PS5 Pro: ray-traced shadows from the sun (the Pro preset's, one tier lower) on the base preset - sharper, accurate shadows. Costs GPU time in busy places. Experimental." Author="ps5-vi-vr" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x0332dc61" Value="41be0100000090" />
-      <Line Type="bytes" Address="0x0332e066" Value="4885e40f1f4000" />
-      <Line Type="bytes" Address="0x0332f0a4" Value="be0100000090" />
-      <Line Type="bytes" Address="0x0332f0bb" Value="be0100000090" />
-      <Line Type="bytes" Address="0x0332fae2" Value="41b90100000090" />
-      <Line Type="bytes" Address="0x04639630" Value="b8010000006690" />
+      <Line Type="bytes" Address="0x032ab661" Value="41be0100000090" />
+      <Line Type="bytes" Address="0x032aba66" Value="4885e40f1f4000" />
+      <Line Type="bytes" Address="0x032acaa4" Value="be0100000090" />
+      <Line Type="bytes" Address="0x032acabb" Value="be0100000090" />
+      <Line Type="bytes" Address="0x032ad4e2" Value="41b90100000090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="VR Pro: ray-traced sun shadows, Pro tier" Note="PS5 Pro, the VR graphics page's RT sun shadows PRO on the PS5 preset: the sun's ray-traced shadows at the Pro preset's tier 2, with its smaller sun shadow map (1536). ~10 ms of GPU time a frame in busy places. Applied by the payload at a VR launch." Author="ps5-vi-vr" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="VR Pro: ray-traced sun shadows, Pro tier" Note="PS5 Pro, the VR graphics page's RT sun shadows PRO on the PS5 preset: the sun's ray-traced shadows at the Pro preset's tier 2, with its smaller sun shadow map (1536). ~10 ms of GPU time a frame in busy places. Applied by the payload at a VR launch." Author="ps5-vi-vr" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x0332dc61" Value="41be0200000090" />
-      <Line Type="bytes" Address="0x0332e066" Value="4885e40f1f4000" />
-      <Line Type="bytes" Address="0x0332f0a4" Value="be0200000090" />
-      <Line Type="bytes" Address="0x0332f0bb" Value="be0200000090" />
-      <Line Type="bytes" Address="0x0332fae2" Value="41b90200000090" />
-      <Line Type="bytes" Address="0x04639630" Value="b8020000006690" />
-      <Line Type="bytes" Address="0x04374417" Value="b80000000090" />
+      <Line Type="bytes" Address="0x032ab661" Value="41be0200000090" />
+      <Line Type="bytes" Address="0x032aba66" Value="4885e40f1f4000" />
+      <Line Type="bytes" Address="0x032acaa4" Value="be0200000090" />
+      <Line Type="bytes" Address="0x032acabb" Value="be0200000090" />
+      <Line Type="bytes" Address="0x032ad4e2" Value="41b90200000090" />
+      <Line Type="bytes" Address="0x0411e2d8" Value="b80000000090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="VR Pro: no ray-traced sun shadows" Note="PS5 Pro, the VR graphics page's RT sun shadows OFF under the Pro graphics tier: no ray-traced sun shadows, the base preset's sun shadow map (2048). Applied by the payload at a VR launch." Author="ps5-vi-vr" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="VR Pro: no ray-traced sun shadows" Note="PS5 Pro, the VR graphics page's RT sun shadows OFF under the Pro graphics tier: no ray-traced sun shadows, the base preset's sun shadow map (2048). Applied by the payload at a VR launch." Author="ps5-vi-vr" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x0332dc61" Value="41be0000000090" />
-      <Line Type="bytes" Address="0x0332e066" Value="4839e40f1f4000" />
-      <Line Type="bytes" Address="0x0332f0a4" Value="be0000000090" />
-      <Line Type="bytes" Address="0x0332f0bb" Value="be0000000090" />
-      <Line Type="bytes" Address="0x0332fae2" Value="41b90000000090" />
-      <Line Type="bytes" Address="0x04639630" Value="b8000000006690" />
-      <Line Type="bytes" Address="0x04374417" Value="b80200000090" />
+      <Line Type="bytes" Address="0x032ab661" Value="41be0000000090" />
+      <Line Type="bytes" Address="0x032aba66" Value="4839e40f1f4000" />
+      <Line Type="bytes" Address="0x032acaa4" Value="be0000000090" />
+      <Line Type="bytes" Address="0x032acabb" Value="be0000000090" />
+      <Line Type="bytes" Address="0x032ad4e2" Value="41b90000000090" />
+      <Line Type="bytes" Address="0x0411e2d8" Value="b80200000090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="VR Pro: BVH quality 3" Note="PS5 Pro, the VR graphics page's RT detail PRO on the PS5 preset: the ray-tracing geometry at the Pro preset's quality 3. Applied by the payload at a VR launch." Author="ps5-vi-vr" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="VR Pro: BVH quality 3" Note="PS5 Pro, the VR graphics page's RT detail PRO on the PS5 preset: the ray-tracing geometry at the Pro preset's quality 3. Applied by the payload at a VR launch." Author="ps5-vi-vr" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x0437444f" Value="b80300000090" />
+      <Line Type="bytes" Address="0x0411e310" Value="b80300000090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="VR Pro: BVH quality 2" Note="PS5 Pro, the VR graphics page's RT detail BASE under the Pro graphics tier: the ray-tracing geometry at the base preset's quality 2. Applied by the payload at a VR launch." Author="ps5-vi-vr" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="VR Pro: BVH quality 2" Note="PS5 Pro, the VR graphics page's RT detail BASE under the Pro graphics tier: the ray-tracing geometry at the base preset's quality 2. Applied by the payload at a VR launch." Author="ps5-vi-vr" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x0437444f" Value="b80200000090" />
+      <Line Type="bytes" Address="0x0411e310" Value="b80200000090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="First person (R3 + D-pad right)" Note="Press R3 + D-pad Right to switch between first and third person on foot. On by itself with VR." Author="ZiZc3" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="First person (R3 + D-pad right)" Note="Press R3 + D-pad Right to switch between first and third person on foot. On by itself with VR." Author="ZiZc3" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x093692e0" Value="8b839800000080bbd4000000010f845b5ac5fb48837d80000f845a4dc5fb80bbd0000000000f854d4dc5fb6683bbd6000000000f853f4dc5fb8b0d41a30f0581e10024000081f9002400000f85274dc5fb8b0d2da30f0581e10024000081f9002400000f840f4dc5fb810d11a30f050024000085c00f84935bc5fb83f8020f85f44cc5fb48b9000000000200000048898b9800000031c0e9dc4cc5fb" />
-      <Line Type="bytes" Address="0x04fbe045" Value="e996b23a049090909090909090909090909090" />
+      <Line Type="bytes" Address="0x092c92e0" Value="8b839800000080bbd8000000010f8473c7bbfb48837d88000f8418babbfb80bbd4000000000f850bbabbfb6683bbda000000000f85fdb9bbfb8b0dc1690b0581e10024000081f9002400000f85e5b9bbfb8b0dad690b0581e10024000081f9002400000f84cdb9bbfb810d91690b050024000085c00f84a8c8bbfb83f8020f85b2b9bbfb48b9000000000200000048898b9800000031c0e99ab9bbfb" />
+      <Line Type="bytes" Address="0x04e84d03" Value="e9d84544049090909090909090909090909090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="First person FOV (VR 70)" Note="First person 70 degrees tall on foot (54 as shipped), at least 74.3 in a vehicle, no aim zoom (the VR menu's Aim zoom brings it back); with VR, aiming down the sights at the VR menu's Aim field of view and scopes (under 15 degrees) left as the game has them: the headset shows the game at true size. On by itself with VR." Author="nayr (VI-Patch)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="First person FOV (VR 70)" Note="First person 70 degrees tall on foot (54 as shipped), at least 74.3 in a vehicle, no aim zoom (the VR menu's Aim zoom brings it back); with VR, aiming down the sights at the VR menu's Aim field of view and scopes (under 15 degrees) left as the game has them: the headset shows the game at true size. On by itself with VR." Author="nayr (VI-Patch)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x0936a300" Value="4883ec08e837ceb0f74883c408488b05e4dc85054885c00f849100000083b898000000020f8584000000b809eda53fc5f96ec0c5fa590585c68b04c5fa100d8dc68b04b8cdcc4c3ec5f96ed0c5f25ccab84fec443fc5f96ed0c5f259cac5e857d2c5f25fcab80000803fc5f96ed0c5f25dcab820869442c5f96ed0c5f259cac5fa5fc1b800008c42c5f96ed0c5fa5fd2c5fa11152cbc8505833d21bc8505007504c5f828c2c5fa110513c68b04c3c7050cbc850500000000c30f1f8000000000" />
-      <Line Type="bytes" Address="0x0936a3c0" Value="48893d31dc8505554889e54157e9542fc5fb" />
-      <Line Type="bytes" Address="0x0936bc00" Value="4883ec08e837b5b0f74883c408c5fa100da7a38505c5e857d2c5f82fca7626b800007041c5f96ed0c5f82f1590ad8b047712c5f82f0d86ad8b047608c5fa110d7cad8b04c3e9c3e6ffff" />
-      <Line Type="bytes" Address="0x04b26d54" Value="e8a74e8404" />
-      <Line Type="bytes" Address="0x04fbd320" Value="e99bd03a0490" />
+      <Line Type="bytes" Address="0x092ca300" Value="4883ec08e8a7dfaaf74883c408488b05e4c7b5044885c00f849100000083b898000000020f8584000000b809eda53fc5f96ec0c5fa5905c5848704c5fa100dcd848704b8cdcc4c3ec5f96ed0c5f25ccab84fec443fc5f96ed0c5f259cac5e857d2c5f25fcab80000803fc5f96ed0c5f25dcab820869442c5f96ed0c5f259cac5fa5fc1b800008c42c5f96ed0c5fa5fd2c5fa11152ca7b504833d21a7b504007504c5f828c2c5fa110553848704c3c7050ca7b50400000000c30f1f8000000000" />
+      <Line Type="bytes" Address="0x092ca3c0" Value="48893d31c7b504554889e54157e9a49bbbfb" />
+      <Line Type="bytes" Address="0x092cbc00" Value="4883ec08e8a7c6aaf74883c408c5fa100da78eb504c5e857d2c5f82fca7626b800007041c5f96ed0c5f82f15d06b87047712c5f82f0dc66b87047608c5fa110dbc6b8704c3e9c3e6ffff" />
+      <Line Type="bytes" Address="0x03a1a0fd" Value="e8fe1a8b05" />
+      <Line Type="bytes" Address="0x04e83f70" Value="e94b64440490" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Render 1368p" Note="Renders at 2432x1368 instead of 1440p: between 1296p and 1440p. Enable only one render resolution patch." Author="nayr (ZiZc3 / HSgod's 1080p patch)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Render 1368p" Note="Renders at 2432x1368 instead of 1440p: between 1296p and 1440p. Enable only one render resolution patch." Author="nayr (ZiZc3 / HSgod's 1080p patch)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066eadc0" Value="c787900000002222223fc787940000002222223fc3" />
+      <Line Type="bytes" Address="0x065f98e0" Value="c787900000002222223fc787940000002222223fc3" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Render 1344p" Note="Renders at 2389x1344 instead of 1440p: between 1296p and 1440p. Enable only one render resolution patch." Author="nayr (ZiZc3 / HSgod's 1080p patch)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Render 1344p" Note="Renders at 2389x1344 instead of 1440p: between 1296p and 1440p. Enable only one render resolution patch." Author="nayr (ZiZc3 / HSgod's 1080p patch)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066eadc0" Value="c78790000000f5491f3fc78794000000f5491f3fc3" />
+      <Line Type="bytes" Address="0x065f98e0" Value="c78790000000f5491f3fc78794000000f5491f3fc3" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Render 1296p" Note="Renders at 2304x1296 instead of 1440p: GPU headroom (VR: heavy scenes). Enable only one render resolution patch." Author="nayr (ZiZc3 / HSgod's 1080p patch)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Render 1296p" Note="Renders at 2304x1296 instead of 1440p: GPU headroom (VR: heavy scenes). Enable only one render resolution patch." Author="nayr (ZiZc3 / HSgod's 1080p patch)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066eadc0" Value="c787900000009a99193fc787940000009a99193fc3" />
+      <Line Type="bytes" Address="0x065f98e0" Value="c787900000009a99193fc787940000009a99193fc3" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Render 1116p" Note="Renders at 1984x1116 instead of 1440p: the base PS5's VR default. At exactly 1080p the game puts its HUD target on the motion vectors' memory while the HUD is up, which breaks up frame generation's generated frames; 1116p does not (upstream, base PS5). Enable only one render resolution patch." Author="nayr (upstream b873742's 1116p)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Render 1116p" Note="Renders at 1984x1116 instead of 1440p: the base PS5's VR default. At exactly 1080p the game puts its HUD target on the motion vectors' memory while the HUD is up, which breaks up frame generation's generated frames; 1116p does not (upstream, base PS5). Enable only one render resolution patch." Author="nayr (upstream b873742's 1116p)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066eadc0" Value="c787900000004444043fc787940000004444043fc3" />
+      <Line Type="bytes" Address="0x065f98e0" Value="c787900000004444043fc787940000004444043fc3" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Render 1080p" Note="Renders at 1920x1080 instead of 1440p. Enable only one render resolution patch." Author="ZiZc3, HSgod" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Render 1080p" Note="Renders at 1920x1080 instead of 1440p. Enable only one render resolution patch." Author="ZiZc3, HSgod" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066eadc0" Value="c787900000000000003fc787940000000000003fc3" />
+      <Line Type="bytes" Address="0x065f98e0" Value="c787900000000000003fc787940000000000003fc3" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Render 720p" Note="Renders at 1280x720 instead of 1440p (softer picture). Enable only one render resolution patch." Author="ZiZc3, HSgod" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Render 720p" Note="Renders at 1280x720 instead of 1440p (softer picture). Enable only one render resolution patch." Author="ZiZc3, HSgod" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066eadc0" Value="c78790000000abaaaa3ec78794000000abaaaa3ec3" />
+      <Line Type="bytes" Address="0x065f98e0" Value="c78790000000abaaaa3ec78794000000abaaaa3ec3" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="No vignette" Note="Removes the dark corners when driving fast or aiming. On by itself at a VR launch." Author="ZiZc3" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="No vignette" Note="Removes the dark corners when driving fast or aiming. On by itself at a VR launch." Author="ZiZc3" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x00e724cd" Value="e93101000090" />
-      <Line Type="bytes" Address="0x00e722af" Value="e9a400000090" />
+      <Line Type="bytes" Address="0x00d730cd" Value="660f1f440000" />
+      <Line Type="bytes" Address="0x00d730f4" Value="660f1f440000" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="No dark edges" Note="Removes the dark shading at the top, bottom and sides of the screen (not the vignette: use both). On by itself at a VR launch." Author="OverkillLabs3" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="No dark edges" Note="Removes the dark shading at the top, bottom and sides of the screen (not the vignette: use both). On by itself at a VR launch." Author="OverkillLabs3" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x068b7466" Value="c5f81005e2767c03" />
-      <Line Type="bytes" Address="0x068b7481" Value="c5fa100557f77d03" />
-      <Line Type="bytes" Address="0x068b748f" Value="c5f8c60548f77d034c" />
-      <Line Type="bytes" Address="0x068b754b" Value="c5fa10058df67d03" />
-      <Line Type="bytes" Address="0x068b7559" Value="c5f8c6057ef67d034c" />
+      <Line Type="bytes" Address="0x067cd689" Value="c5f81005dffc8003" />
+      <Line Type="bytes" Address="0x067cd6a4" Value="c5fa1005947d8203" />
+      <Line Type="bytes" Address="0x067cd6b2" Value="c5f8c605857d82034c" />
+      <Line Type="bytes" Address="0x067cd76e" Value="c5fa1005ca7c8203" />
+      <Line Type="bytes" Address="0x067cd77c" Value="c5f8c605bb7c82034c" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="No depth of field" Note="Turns off the depth of field blur, so the background stays sharp. On by itself at a VR launch." Author="ZiZc3" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="No depth of field" Note="Turns off the depth of field blur, so the background stays sharp. On by itself at a VR launch." Author="ZiZc3" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x044252bb" Value="00" />
+      <Line Type="bytes" Address="0x0431b9db" Value="00" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Fast exposure adaptation" Note="Eyes adjust to bright and dark scenes in about 0.2 s instead of about 1.5 s. On by itself at a VR launch." Author="nayr" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Fast exposure adaptation" Note="Eyes adjust to bright and dark scenes in about 0.2 s instead of about 1.5 s. On by itself at a VR launch." Author="nayr" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x068b546e" Value="c5fa1005ea4d5f03" />
+      <Line Type="bytes" Address="0x067cb691" Value="c5fa100577d26303" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="No stealth exposure" Note="Crouching no longer changes the exposure (the stealth look: darker by day, brighter at night). On by itself at a VR launch." Author="nayr" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="No stealth exposure" Note="Crouching no longer changes the exposure (the stealth look: darker by day, brighter at night). On by itself at a VR launch." Author="nayr" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x00e72361" Value="e9ab00000090" />
+      <Line Type="bytes" Address="0x00d730dc" Value="909090909090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Prone (double-tap Circle)" Note="Stand still and double-tap Circle to lie down (from standing or crouched); double-tap again to get up. On by itself at a VR launch." Author="nayr" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Prone (double-tap Circle)" Note="Stand still and double-tap Circle to lie down (from standing or crouched); double-tap again to get up. On by itself at a VR launch." Author="nayr" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x0936be60" Value="50515256b30131f6488d15c1770f05b9040000000b72304881c2c0050000ffc975f283e6200fb60568c1850540883561c1850585f6743985c075358b056fd7820589c12b0d47c18505890541c1850581f9900100007719b3008d88bc020000890d23c185052d10270000890520c1850584db74228b050ec185052b0530d782057e143dbc020000770d5e5a595848c704243e45f600c35e5a595884db74054183ff02c34885e4c3" />
-      <Line Type="bytes" Address="0x00f64415" Value="e8467a40080f847801000090" />
+      <Line Type="bytes" Address="0x092cbe60" Value="50515256b30131f6488d15413e0b05b9040000000b72304881c2c0050000ffc975f283e6200fb60568acb50440883561acb50485f6743985c075358b058f9e7e0589c12b0d47acb504890541acb50481f9900100007719b3008d88bc020000890d23acb5042d10270000890520acb50484db74228b050eacb5042b05509e7e057e143dbc020000770d5e5a595848c704243e45f600c35e5a595884db74054183ff02c34885e4c3" />
+      <Line Type="bytes" Address="0x013a7625" Value="e83648f2070f847101000090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="No motion blur (full)" Note="Removes motion blur completely (the setting and Motion blur off only lower it). On by itself at a VR launch." Author="ZiZc3" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="No motion blur (full)" Note="Removes motion blur completely (the setting and Motion blur off only lower it). On by itself at a VR launch." Author="ZiZc3" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x03cec0ef" Value="c5f857c090" />
-      <Line Type="bytes" Address="0x03cec232" Value="c5f857c090" />
+      <Line Type="bytes" Address="0x03bcf7ef" Value="c5f857c090" />
+      <Line Type="bytes" Address="0x03bcf932" Value="c5f857c090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="No camera-cut blink" Note="Taking the phone out (and other first-person camera cuts) no longer plays GTA's black wipe and blur transition: the game's 400 ms post effect for them is never started. On by itself at a VR launch." Author="nayr" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="No camera-cut blink" Note="Taking the phone out (and other first-person camera cuts) no longer plays GTA's black wipe and blur transition: the game's 400 ms post effect for them is never started. On by itself at a VR launch." Author="nayr" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x016fc140" Value="e9bbddc60790" />
-      <Line Type="bytes" Address="0x09369f00" Value="81ff455cbbb3740b554889e54157e9332239f8c3" />
+      <Line Type="bytes" Address="0x015407c0" Value="e93b97d80790" />
+      <Line Type="bytes" Address="0x092c9f00" Value="81ff455cbbb3740b554889e54157e9b36827f8c3" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Low volumetrics" Note="Volumetric fog, clouds and light shafts at their lowest quality: GPU headroom. On by itself at a VR launch." Author="nayr (HSgod's low_volumetric)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Low volumetrics" Note="Volumetric fog, clouds and light shafts at their lowest quality: GPU headroom. On by itself at a VR launch." Author="nayr (HSgod's low_volumetric)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x043741b9" Value="31c090909090" />
-      <Line Type="bytes" Address="0x043741c5" Value="31c090909090" />
+      <Line Type="bytes" Address="0x0411e06c" Value="31c090909090" />
+      <Line Type="bytes" Address="0x0411e078" Value="31c090909090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="No RT shadows" Note="No ray-traced shadows from cars, people and lamps, the fast soft-shadow filter: GPU headroom. On by itself at a VR launch." Author="nayr (HSgod's low_shadows)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="No RT shadows" Note="No ray-traced shadows from cars, people and lamps, the fast soft-shadow filter: GPU headroom. On by itself at a VR launch." Author="nayr (HSgod's low_shadows)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x045bc678" Value="b10090909090" />
-      <Line Type="bytes" Address="0x0332e07d" Value="b10090909090" />
-      <Line Type="bytes" Address="0x04374350" Value="31c090909090" />
+      <Line Type="bytes" Address="0x02638f88" Value="b10090909090" />
+      <Line Type="bytes" Address="0x032aba7d" Value="b10090909090" />
+      <Line Type="bytes" Address="0x0411e211" Value="31c090909090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Low BVH" Note="The ray-tracing geometry at its lowest quality: less ray-tracing work. On by itself at a VR launch." Author="nayr (HSgod's low_bvh)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Low BVH" Note="The ray-tracing geometry at its lowest quality: less ray-tracing work. On by itself at a VR launch." Author="nayr (HSgod's low_bvh)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x0437444f" Value="31c090909090" />
+      <Line Type="bytes" Address="0x0411e310" Value="31c090909090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Shadow maps 1280" Note="Sun shadow maps 1280 instead of 2048 / 4096: GPU headroom. On by itself at a VR launch." Author="HSgod" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Shadow maps 1280" Note="Sun shadow maps 1280 instead of 2048 / 4096: GPU headroom. On by itself at a VR launch." Author="HSgod" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x04374417" Value="b80100000090" />
+      <Line Type="bytes" Address="0x0411e2d8" Value="b80100000090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Reflections half size" Note="Reflection map 128 instead of 256: GPU headroom. On by itself at a VR launch." Author="HSgod" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Reflections half size" Note="Reflection map 128 instead of 256: GPU headroom. On by itself at a VR launch." Author="HSgod" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x04373f11" Value="39c09090909090" />
+      <Line Type="bytes" Address="0x0411ddc4" Value="39c09090909090" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="PSSR 35 % (PSSR kept)" Note="PS5 Pro with PSSR kept: PSSR renders 1344x756 and upscales to 4K. Applied by the VR resolution PSSR 35 % (with PSSR kept for that launch). Enable only one PSSR scale." Author="NBT, Criminal, HSgod, ZiZc3, EizoVoid, leomars32012-cyber" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="PSSR 35 % (PSSR kept)" Note="PS5 Pro with PSSR kept: PSSR renders 1344x756 and upscales to 4K. Applied by the VR resolution PSSR 35 % (with PSSR kept for that launch). Enable only one PSSR scale." Author="NBT, Criminal, HSgod, ZiZc3, EizoVoid, leomars32012-cyber" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066e6bc5" Value="e93651c802909090909090" />
-      <Line Type="bytes" Address="0x0936bd00" Value="803d3a2045050074108b05a1a2850585c0740689059ba285058b0595a2850585c07505b83333b33ec5f96ec0e9d6ae37fd" />
+      <Line Type="bytes" Address="0x065f56e5" Value="e91666cd02909090909090" />
+      <Line Type="bytes" Address="0x092cbd00" Value="803dbae640050074108b05a18db50485c0740689059b8db5048b05958db50485c07505b83333b33ec5f96ec0e9f69932fd" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="PSSR 40 % (PSSR kept)" Note="PS5 Pro with PSSR kept: PSSR renders 1536x864 and upscales to 4K. Applied by the VR resolution PSSR 40 %. Enable only one PSSR scale." Author="nayr (upstream #164's PSSR 35 %)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="PSSR 40 % (PSSR kept)" Note="PS5 Pro with PSSR kept: PSSR renders 1536x864 and upscales to 4K. Applied by the VR resolution PSSR 40 %. Enable only one PSSR scale." Author="nayr (upstream #164's PSSR 35 %)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066e6bc5" Value="e93651c802909090909090" />
-      <Line Type="bytes" Address="0x0936bd00" Value="803d3a2045050074108b05a1a2850585c0740689059ba285058b0595a2850585c07505b8cdcccc3ec5f96ec0e9d6ae37fd" />
+      <Line Type="bytes" Address="0x065f56e5" Value="e91666cd02909090909090" />
+      <Line Type="bytes" Address="0x092cbd00" Value="803dbae640050074108b05a18db50485c0740689059b8db5048b05958db50485c07505b8cdcccc3ec5f96ec0e9f69932fd" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="PSSR 45 % (PSSR kept)" Note="PS5 Pro with PSSR kept: PSSR renders 1728x972 and upscales to 4K. Applied by the VR resolution PSSR 45 %. Enable only one PSSR scale." Author="nayr (upstream #164's PSSR 35 %)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="PSSR 45 % (PSSR kept)" Note="PS5 Pro with PSSR kept: PSSR renders 1728x972 and upscales to 4K. Applied by the VR resolution PSSR 45 %. Enable only one PSSR scale." Author="nayr (upstream #164's PSSR 35 %)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066e6bc5" Value="e93651c802909090909090" />
-      <Line Type="bytes" Address="0x0936bd00" Value="803d3a2045050074108b05a1a2850585c0740689059ba285058b0595a2850585c07505b86666e63ec5f96ec0e9d6ae37fd" />
+      <Line Type="bytes" Address="0x065f56e5" Value="e91666cd02909090909090" />
+      <Line Type="bytes" Address="0x092cbd00" Value="803dbae640050074108b05a18db50485c0740689059b8db5048b05958db50485c07505b86666e63ec5f96ec0e9f69932fd" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="PSSR 52 % (PSSR kept)" Note="PS5 Pro with PSSR kept: PSSR renders 1984x1116 (31/60 of 4K) and upscales to 4K. Applied by the VR resolution PSSR 52 %. Not exactly 1080p, as the base PS5's 1116p. Enable only one PSSR scale." Author="nayr (upstream #164's PSSR 35 %)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="PSSR 52 % (PSSR kept)" Note="PS5 Pro with PSSR kept: PSSR renders 1984x1116 (31/60 of 4K) and upscales to 4K. Applied by the VR resolution PSSR 52 %. Not exactly 1080p, as the base PS5's 1116p. Enable only one PSSR scale." Author="nayr (upstream #164's PSSR 35 %)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066e6bc5" Value="e93651c802909090909090" />
-      <Line Type="bytes" Address="0x0936bd00" Value="803d3a2045050074108b05a1a2850585c0740689059ba285058b0595a2850585c07505b84544043fc5f96ec0e9d6ae37fd" />
+      <Line Type="bytes" Address="0x065f56e5" Value="e91666cd02909090909090" />
+      <Line Type="bytes" Address="0x092cbd00" Value="803dbae640050074108b05a18db50485c0740689059b8db5048b05958db50485c07505b84544043fc5f96ec0e9f69932fd" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="PSSR 60 % (PSSR kept)" Note="PS5 Pro with PSSR kept: PSSR renders 2304x1296 and upscales to 4K. Applied by the VR resolution PSSR 60 % (the EXTREME preset). The most GPU time of the scales: busy places stutter. Enable only one PSSR scale." Author="nayr (upstream #164's PSSR 35 %)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="PSSR 60 % (PSSR kept)" Note="PS5 Pro with PSSR kept: PSSR renders 2304x1296 and upscales to 4K. Applied by the VR resolution PSSR 60 % (the EXTREME preset). The most GPU time of the scales: busy places stutter. Enable only one PSSR scale." Author="nayr (upstream #164's PSSR 35 %)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066e6bc5" Value="e93651c802909090909090" />
-      <Line Type="bytes" Address="0x0936bd00" Value="803d3a2045050074108b05a1a2850585c0740689059ba285058b0595a2850585c07505b89a99193fc5f96ec0e9d6ae37fd" />
+      <Line Type="bytes" Address="0x065f56e5" Value="e91666cd02909090909090" />
+      <Line Type="bytes" Address="0x092cbd00" Value="803dbae640050074108b05a18db50485c0740689059b8db5048b05958db50485c07505b89a99193fc5f96ec0e9f69932fd" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="PSSR jitter 128 phases" Note="PS5 Pro with PSSR kept: the upscaler's sub-pixel jitter repeats after 128 frames instead of 32, as the larger upscale a kept scale needs. Fewer flickering dots where bright sky shows through foliage. No GPU cost. Applied by the payload wherever PSSR is live, any scale." Author="bsk193 (upstream 0d8af16)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="PSSR jitter 128 phases" Note="PS5 Pro with PSSR kept: the upscaler's sub-pixel jitter repeats after 128 frames instead of 32, as the larger upscale a kept scale needs. Fewer flickering dots where bright sky shows through foliage. No GPU cost. Applied by the payload wherever PSSR is live, any scale." Author="bsk193 (upstream 0d8af16)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066e6a18" Value="7f" />
-      <Line Type="bytes" Address="0x066e72fd" Value="7f" />
+      <Line Type="bytes" Address="0x065f5538" Value="7f" />
+      <Line Type="bytes" Address="0x065f5e1d" Value="7f" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="PSSR texture bias off" Note="PS5 Pro with PSSR kept at a low scale: the texture LOD bias loses its extra -1 (-1.51 instead of -2.51 at 35 %), about what the game uses at its own PSSR size. Less sparkle on alpha-tested foliage; distant textures slightly softer. Applied by the payload at PSSR 35 / 40 %." Author="bsk193 (upstream 0d8af16)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="PSSR texture bias off" Note="PS5 Pro with PSSR kept at a low scale: the texture LOD bias loses its extra -1 (-1.51 instead of -2.51 at 35 %), about what the game uses at its own PSSR size. Less sparkle on alpha-tested foliage; distant textures slightly softer. Applied by the payload at PSSR 35 / 40 %." Author="bsk193 (upstream 0d8af16)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066e6359" Value="0f1f840000000000" />
-      <Line Type="bytes" Address="0x066e7b1e" Value="0f1f840000000000" />
+      <Line Type="bytes" Address="0x065f4e79" Value="0f1f840000000000" />
+      <Line Type="bytes" Address="0x065f663e" Value="0f1f840000000000" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="PS5 preset with PSSR" Note="PS5 Pro with PSSR kept: the base PS5's graphics preset (not the Pro's ray-traced tiers), PSSR stays. Applied with the VR resolutions PSSR 35 / 40 / 45 / 52 / 60 % without the Pro graphics tier." Author="Criminal, Raul (VI-Patch)" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="PS5 preset with PSSR" Note="PS5 Pro with PSSR kept: the base PS5's graphics preset (not the Pro's ray-traced tiers), PSSR stays. Applied with the VR resolutions PSSR 35 / 40 / 45 / 52 / 60 % without the Pro graphics tier." Author="Criminal, Raul (VI-Patch)" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x01471014" Value="c05bc208" />
-      <Line Type="bytes" Address="0x02096653" Value="81050008" />
-      <Line Type="bytes" Address="0x03909c44" Value="8fcf7806" />
-      <Line Type="bytes" Address="0x03ce6abd" Value="17013b06" />
-      <Line Type="bytes" Address="0x0420fb6b" Value="6870e805" />
-      <Line Type="bytes" Address="0x04371ee0" Value="f44cd205" />
-      <Line Type="bytes" Address="0x045c5882" Value="5213ad05" />
-      <Line Type="bytes" Address="0x048a46e3" Value="f1247f05" />
-      <Line Type="bytes" Address="0x0499bcad" Value="27af6f05" />
-      <Line Type="bytes" Address="0x0499d560" Value="74966f05" />
-      <Line Type="bytes" Address="0x067ef6b0" Value="23758a03" />
-      <Line Type="bytes" Address="0x07356c17" Value="bcffd302" />
-      <Line Type="bytes" Address="0x08828de8" Value="ebdd8601" />
-      <Line Type="bytes" Address="0x08828e05" Value="cedd8601" />
-      <Line Type="bytes" Address="0x08828ec5" Value="0edd8601" />
-      <Line Type="bytes" Address="0x08828ee2" Value="f1dc8601" />
-      <Line Type="bytes" Address="0x0882a875" Value="5ec38601" />
-      <Line Type="bytes" Address="0x0882a892" Value="41c38601" />
-      <Line Type="bytes" Address="0x0882a956" Value="7dc28601" />
-      <Line Type="bytes" Address="0x0882a973" Value="60c28601" />
-      <Line Type="bytes" Address="0x0891ca7b" Value="58a17701" />
-      <Line Type="bytes" Address="0x08f6eab8" Value="1c811201" />
+      <Line Type="bytes" Address="0x0139b98a" Value="aa9ac508" />
+      <Line Type="bytes" Address="0x01e65733" Value="01fd1808" />
+      <Line Type="bytes" Address="0x0383d004" Value="2f847b06" />
+      <Line Type="bytes" Address="0x0411ba9d" Value="9799ed05" />
+      <Line Type="bytes" Address="0x040977bb" Value="78dcf505" />
+      <Line Type="bytes" Address="0x0411bd90" Value="a496ed05" />
+      <Line Type="bytes" Address="0x044706a2" Value="924db805" />
+      <Line Type="bytes" Address="0x047596fd" Value="37bd8905" />
+      <Line Type="bytes" Address="0x0485195d" Value="d73a7a05" />
+      <Line Type="bytes" Address="0x048530a0" Value="94237a05" />
+      <Line Type="bytes" Address="0x06700fd0" Value="63448f03" />
+      <Line Type="bytes" Address="0x07271037" Value="fc43d802" />
+      <Line Type="bytes" Address="0x087a09b3" Value="804a8501" />
+      <Line Type="bytes" Address="0x087a09d0" Value="634a8501" />
+      <Line Type="bytes" Address="0x087a0a90" Value="a3498501" />
+      <Line Type="bytes" Address="0x087a0aad" Value="86498501" />
+      <Line Type="bytes" Address="0x087a2435" Value="fe2f8501" />
+      <Line Type="bytes" Address="0x087a2452" Value="e12f8501" />
+      <Line Type="bytes" Address="0x087a2516" Value="1d2f8501" />
+      <Line Type="bytes" Address="0x087a2533" Value="002f8501" />
+      <Line Type="bytes" Address="0x0889182b" Value="083c7601" />
+      <Line Type="bytes" Address="0x08edb778" Value="bc9c1101" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Heat haze switch (VR menu)" Note="The VR menu's Heat haze row (VR patches page), live: AUTO turns the game's heat-wave distortion off from the first live PSSR switch until the next launch (a switch can leave it drawn over everything far away); OFF and ON at once. On its own it changes nothing. Applied by itself at a VR launch." Author="nayr" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Heat haze switch (VR menu)" Note="The VR menu's Heat haze row (VR patches page), live: AUTO turns the game's heat-wave distortion off from the first live PSSR switch until the next launch (a switch can leave it drawn over everything far away); OFF and ON at once. On its own it changes nothing. Applied by itself at a VR launch." Author="nayr" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x066a98f0" Value="e9cb24cc02" />
-      <Line Type="bytes" Address="0x0936bdc0" Value="803de5a1850500750ac5fa104f64e922db33fd31c0c3" />
+      <Line Type="bytes" Address="0x065b6eb0" Value="e90b4fd102" />
+      <Line Type="bytes" Address="0x092cbdc0" Value="803de58cb50400750ac5fa104f64e9e2b02efd31c0c3" />
     </PatchList>
   </Metadata>
-  <Metadata Title="the game" Name="Script tick (Fly like Superman)" Note="Lets the mod run its per-frame code on the game's script threads (through the PLAYER_PED_ID native), which the in-game menu's Fly like Superman needs. On its own it changes nothing. Applied by itself at every launch." Author="nayr" PatchVer="1.0" AppVer="01.002.001" AppElf="eboot.bin">
+  <Metadata Title="the game" Name="Script tick (Fly like Superman)" Note="Lets the mod run its per-frame code on the game's script threads (through the PLAYER_PED_ID native), which the in-game menu's Fly like Superman needs. On its own it changes nothing. Applied by itself at every launch." Author="nayr" PatchVer="1.0" AppVer="01.003.001" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x0707c1d0" Value="e92bfc2e0290" />
-      <Line Type="bytes" Address="0x0936be00" Value="534889fbe813000000488b0590a185054885c074054889dfffd05bc3554889e54157e9af03d1fd" />
+      <Line Type="bytes" Address="0x06f98eb0" Value="e94b2f330290" />
+      <Line Type="bytes" Address="0x092cbe00" Value="534889fbe813000000488b05908cb5044885c074054889dfffd05bc3554889e54157e98fd0ccfd" />
     </PatchList>
   </Metadata>
 </Patch>

@@ -1,10 +1,10 @@
 /* inputs_report.inc (included by ps5fg.c) - after the module is in: what the game hands its upscaler each frame
- * (HANDOFF item 55). The module's apply hook publishes the 0xb0-byte inputs at base+0xe7c5500 (mvview.inc, struct
+ * (HANDOFF item 55). The module's apply hook publishes the 0xb0-byte inputs at base+0xda24000 (mvview.inc, struct
  * mv_pub). This reads them and follows each pointer from OUTSIDE the game - an mdbg read of a bad address just fails,
  * where the game itself would fault - and logs the image descriptors it finds, among them the three images item 44
  * did not name (+0x10, +0x18, +0x20). Read-only; it writes nothing into the game. */
 #include "../vivr_dir.h"
-#define VA_PUB 0xe7c5500u
+#define VA_PUB 0xda24000u
 #define PUB_MAGIC 0x3142555056554d47ull /* "GMUVPUB1", as mvview.inc */
 struct pub_view {
     uint64_t magic, seq, calls, cuts, upscaler, in[22];

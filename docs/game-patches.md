@@ -1,5 +1,10 @@
 # Game patches: how they were found
 
+> **01.003.001 port (2026-12-29):** this document records the original 01.002.001 research and addresses. The
+> `port/ppsa01547-fw1442` branch retargets `patches/make_xml.py`, `patches/PPSA38500.xml` and
+> `native/one/game_patches.h` to **01.003.001** (PPSA38500/PPSA01547); the new addresses, validation results and
+> remaining gaps (the 6th RT-sun reader) are in [port-ppsa01547-1442.md](port-ppsa01547-1442.md).
+
 A record of what each game patch changes in the game, what proved it, and what was tried and ruled out, so that the
 next patch near the same code can start from here. The bytes themselves live in `patches/make_xml.py`; its comments
 stay short and point to this file.

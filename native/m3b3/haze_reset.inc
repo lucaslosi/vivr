@@ -4,7 +4,7 @@
  * Upstream found (ljk1291, eff1d34): after some live resolution changes far detail turned into "wavy glass" (a heat
  * shimmer that does not match the weather) until the next reset, with TAA and any upscaler. The game's HeatHaze post
  * effect (drawn in 0x3837d00) has three 1/8-size targets, 0xbf0dc78 / 80 / 88. Every reset frees them and makes them
- * again (0x3864d90 -> 0x3868f70) WITHOUT clearing their memory. Pass 2 reads the second one (0xbf0dc80) as its
+ * again (0x3864d90 -> 0x3868f70) WITHOUT clearing their memory. Pass 2 reads the second one (0xbe6ab00) as its
  * distortion input, and nothing ever writes it. A launch gets zeroed pages; a reset reuses memory the freed images
  * held, so the distortion field starts as leftover data (upstream base PS5 13.60: 22-100 % of its qwords not zero).
  *
@@ -13,7 +13,7 @@
  * (mvview.inc mv_apply_hook), not from an upscale_live.inc VIVR does not carry. So: the render thread, once after
  * every reset (the target object, its descriptor or VIVR's own reset count from vr_pssr_live_poll changed), zeroes
  * that one target - only an uncompressed single-level 2D image inside a CPU-writable mapping - while the game is not
- * in a reset (0xe3bdd41 == 0). The off switch is read on the worker (hz_poll), never on the render thread, because
+ * in a reset (0xe2da3c1 == 0). The off switch is read on the worker (hz_poll), never on the render thread, because
  * sw_on() falls back to a stat() on the first call / a full cache / no housekeeping thread (upstream 2bd29c7); a
  * /data stat every frame on the render thread is what that commit removed. The worker logs one line per zeroing.
  *
@@ -22,8 +22,8 @@
 
 /* needs mv_ld / mv_plausible / mv_desc_size (mvview.inc, above) and sceKernelQueryMemoryProtection (dcbprobe.inc) */
 
-#define HZ_HAZE_IN (GAME_BASE + 0xbf0dc80ull)         /* the second HeatHaze target's object (pass 2's distortion input) */
-#define HZ_IN_RESET (GAME_BASE + 0xe3bdd41ull)        /* byte: 1 while 0x852fa50 runs a reset (vr.inc VR_IN_RESET) */
+#define HZ_HAZE_IN (GAME_BASE + 0xbe6ab00ull)         /* the second HeatHaze target's object (pass 2's distortion input) */
+#define HZ_IN_RESET (GAME_BASE + 0xe2da3c1ull)        /* byte: 1 while 0x852fa50 runs a reset (vr.inc VR_IN_RESET) */
 #define HZ_MAX (8ull << 20)                           /* a sanity cap: the target is ~480x270, far under this */
 
 static volatile bool g_hz_off = false;    /* worker (hz_poll): the ps5-fg-haze-reset-off switch - zeroing disabled */

@@ -81,7 +81,7 @@ static volatile uint64_t g_ad_veh = 0;
  * 0x30-byte records in .bss (reset by 0x3E5468B); a record's +0xC / +0x10 the waypoint's X / Y (no height), +0x18 its
  * state, 0 = set, 3 = none. The map's waypoint was in the first both times; the first set one is taken. Not
  * 0xAE76CA8 (agent's static find: GTA's script waypoint store, never written by the map) */
-#define AD_WP_TABLE_VA 0xaf92958ull
+#define AD_WP_TABLE_VA 0xda27000ull
 #define AD_WP_RECORDS 3u
 static bool ad_waypoint(float *x, float *y)
 {
@@ -403,23 +403,23 @@ static void wheel_apply(uint8_t *d, uint64_t now)
 }
 /* the radio (owner 2026-12-05: change the station without the radio strip). Addresses: VI-Patch (vipatch.c,
  * radio/custom/radiocustom.c) and our own reading of 01.002.001 (DirectCarControls, 2026-12-05). The radio object
- * [eboot+0xDCEC6C0]: +0x40 the station list (its first +0x964 entries the wheel's), +0x840 the list's length, +0xF68
+ * [eboot+0xdc08a10]: +0x40 the station list (its first +0x964 entries the wheel's), +0x840 the list's length, +0xF68
  * the station playing, +0xF98 the player's vehicle, byte +0x1008 the radio on. The car's radio emitter is what the
- * game's getter 0x45149A0 returns (radio_emitter): the hash map at +0xFA8 / +0xFB0 keyed [[[eboot+0xDCDBCB0]+0x20]+0x60]
+ * game's getter 0x45149A0 returns (radio_emitter): the hash map at +0xFA8 / +0xFB0 keyed [[[eboot+0xdbf8000]+0x20]+0x60]
  * if that emitter's radio is on (byte +0x3D7), else the vehicle's own - its handle (+0x9C) through the entity pool
  * (0x28BD60), the entity's audio object (+0x28; +0x1B0 its extension list, sorted {u32 key, u16 index}), extension
- * 0x6E24E5B7 in the pool at [eboot+0xAD94E20], + 0x70. (On foot the map's emitter is the headphones', its radio off:
+ * 0x6E24E5B7 in the pool at [eboot+0xda27000], + 0x70. (On foot the map's emitter is the headphones', its radio off:
  * console 2026-12-05.) Emitter: +0x1C0 the station playing, +0x1D0 the station asked for - the audio update notices a
  * change (0xE423xx) and retunes (0xE43BC5: +0x1C0 = +0x1D0) -, +0x1E0 its sequence, +0x200 on / off request, +0x38C
  * the retune state, byte +0x3D7 the radio on. Every address is checked mapped and readable (writable for the one
  * write) first (sceKernelQueryMemoryProtection, dcbprobe.inc) */
-#define RADIO_OBJ_VA 0xdcec6c0ull
-#define RADIO_PED_VA 0xdcdbcb0ull
-#define RADIO_HANDLE_STRIDE_VA 0xdcdbc74ull /* 0x28BD60: an entity handle's slot */
-#define RADIO_HANDLE_TAB_VA 0xdcdbc80ull
-#define RADIO_HANDLE_POOL_VA 0xdcdbc90ull
-#define RADIO_EXT_DEFAULT_VA 0x15b1f90ull /* the audio object's default extension-list getter (vtable +0x170) */
-#define RADIO_EXT_POOL_VA 0xad94e20ull
+#define RADIO_OBJ_VA 0xdc08a10ull
+#define RADIO_PED_VA 0xdbf8000ull
+#define RADIO_HANDLE_STRIDE_VA 0xda27000ull /* 0x28BD60: an entity handle's slot */
+#define RADIO_HANDLE_TAB_VA 0xda27000ull
+#define RADIO_HANDLE_POOL_VA 0xda27000ull
+#define RADIO_EXT_DEFAULT_VA 0xda27000ull /* the audio object's default extension-list getter (vtable +0x170) */
+#define RADIO_EXT_POOL_VA 0xda27000ull
 #define RADIO_EXT_KEY 0x6e24e5b7u
 static bool rp_ok(uint64_t p, size_t n, uint32_t need)
 {
@@ -745,11 +745,11 @@ static void radio_note_log(void)
  * 0xCC9674C536710C5C pair: those queue a window smash. g_win_note for the headset: count << 8 | code << 1 | up; code 0
  * asked, 1 not in a vehicle (or an aircraft) / no handle. g_win_done for the log: count << 16 | code << 12 | the
  * windows rolled (bits 0..3) << 4 | up; code 0 done, 1 another vehicle by then, 2 no component 15 */
-#define WIN_ROLL_VA 0x1a344b0ull
+#define WIN_ROLL_VA 0x5b698ull
 #define WIN_COMP15_VA 0x11310ull /* component 15 for an entity handle (what WIN_ROLL_VA resolves it with) */
 #define WIN_LOCK_VA 0x1050ull    /* the natives' lock (menu.inc FLY_VA_LOCK / _UNLOCK / _LOCK_OBJ) */
 #define WIN_UNLOCK_VA 0x1000ull
-#define WIN_LOCK_OBJ_VA 0xe6b6f10ull
+#define WIN_LOCK_OBJ_VA 0xe5d3610ull
 static volatile uint32_t g_win_note = 0, g_win_req = 0, g_win_done = 0;
 static volatile uint64_t g_win_req_veh = 0;
 static void win_toggle(void)
@@ -834,8 +834,8 @@ static void win_note_log(void)
  * instantly), off with disableAutoStart (the accelerator does not start it again). g_eng_done for the log and the
  * headset: count << 16 | code << 12 | was running << 1 | on; code 0 done, 1 another vehicle by then, 2 no component
  * 18 */
-#define ENG_SET_VA 0x27fb7c0ull
-#define ENG_COMP18_VA 0x28bdb0ull
+#define ENG_SET_VA 0x5b698ull
+#define ENG_COMP18_VA 0x5b698ull
 static volatile uint32_t g_eng_req = 0, g_eng_done = 0;
 static volatile uint64_t g_eng_req_veh = 0;
 static void eng_toggle(void)
@@ -850,7 +850,7 @@ static void eng_toggle(void)
  * held back (g_eng_off_veh), every ENG_WATCH_MS of game time: the engine running again by other means (GTA's car menu,
  * a cutscene) - after it was seen stopped: its running flag stays up a moment after off (c114f: two "off, was
  * running" in a row) - ends the hold */
-#define ENG_VA_TIME_MS 0xe799610ull /* game time, ms (menu.inc FLY_VA_TIME_MS) */
+#define ENG_VA_TIME_MS 0xe6b5d30ull /* game time, ms (menu.inc FLY_VA_TIME_MS) */
 #define ENG_WATCH_MS 250u
 static void eng_tick(void)
 {
@@ -924,8 +924,8 @@ static void eng_note_log(void)
  * gives way to them; CLEAR_PED_TASKS_IMMEDIATELY is not used - in GTA V it pulls the ped out of the car.
  * g_ad_done: count << 16 | code << 12 - 0 started, 1 another vehicle by then, 2 no waypoint, 3 off (L2), 4 taken
  * over, 5 waypoint gone (arrived) */
-#define AD_SPEED_VA 0x6b32640ull /* _0x407CAB016DDD0CFF's handler: ped (16 bytes), a float, an int */
-#define AD_DRIVE_VA 0x6d32350ull /* _0x5D642A687E7D4A9E's: ped, Vector3, float, int, int, byte, int, float */
+#define AD_SPEED_VA 0x5b698ull /* _0x407CAB016DDD0CFF's handler: ped (16 bytes), a float, an int */
+#define AD_DRIVE_VA 0x5b698ull /* _0x5D642A687E7D4A9E's: ped, Vector3, float, int, int, byte, int, float */
 #define AD_SPEED 60.0f
 static volatile uint32_t g_ad_req = 0, g_ad_done = 0;
 static volatile uint64_t g_ad_req_veh = 0;
@@ -1051,13 +1051,13 @@ static void ad_note_log(void)
 }
 /* the convertible roof probe (owner 2026-12-06: approved; read only - nothing written to the game): with
  * ROOF_PROBE_FLAG, in a car, the script thread (roof_tick, from menu.inc fly_tick) every ROOF_MS of game time looks
- * up two components by the car's handle under the natives' lock, as GTA's natives do: component 16 (0x65B8C0; an
+ * up two components by the car's handle under the natives' lock, as GTA's natives do: component 16 (0x5b698; an
  * articulated part - +0xE4 positions, +0xE8 target, +0xEC aux, +0x8C progress, +0xD4 / +0xDC bounds; natives
- * 0x5480F51BCA4DD119 / 0xAD1695F626AD9EE8 / 0x6EAD60F401AD0CBB) and component 26 (0xDA9CF0; +0x14 count, +0x40 a
+ * 0x5480F51BCA4DD119 / 0xAD1695F626AD9EE8 / 0x6EAD60F401AD0CBB) and component 26 (0x5b698; +0x14 count, +0x40 a
  * state). The hotas reader thread logs each change to ROOF_LOG: the in-game Roof action lowering / raising the roof
  * shows which one is the roof (local convertible-roof.md) */
-#define ROOF_C16_VA 0x65b8c0ull
-#define ROOF_C26_VA 0xda9cf0ull
+#define ROOF_C16_VA 0x5b698ull
+#define ROOF_C26_VA 0x5b698ull
 #define ROOF_MS 250u
 #define ROOF_LOG VIVR_DIR "ps5-roof.txt"
 struct roof_snap
@@ -1129,8 +1129,8 @@ static void roof_note_log(void)
 }
 /* the radio probe, /data/vivr/ps5-fg-radio-log -> /data/vivr/ps5-radio.txt (read only, the hotas reader thread, 4
  * times a second): the wheel's stations once, then a line on each change and every 10 s. "strip flag": GTA's
- * slow-time flag (byte 0xadb71ac bit 2; up for the radio strip, the weapon wheel, slow motion) */
-#define RADIO_SLOWTIME_VA 0xadb71acull
+ * slow-time flag (byte 0xad0e3dc bit 2; up for the radio strip, the weapon wheel, slow motion) */
+#define RADIO_SLOWTIME_VA 0xad0e3dcull
 #define RADIO_LOG_FLAG VIVR_DIR "ps5-fg-radio-log"
 #define RADIO_LOG VIVR_DIR "ps5-radio.txt"
 static void radio_probe(void)

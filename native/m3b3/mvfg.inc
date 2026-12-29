@@ -1034,8 +1034,8 @@ static uint64_t g_fg_extra_rounds = 0;
  * rest plausible-looking - clean with it off; "transparent pixelated squares" in every generated frame, the real ones
  * and the TV clean). So pass 0 for frame f runs right before PSSR's own commands, in the game's command stream:
  *   the game's PSSR wrapper (eboot+0x43875a0) asks libScePsml_mfsr2 how many words its dispatch needs (import
- *   ZLL31lzzxr4, GOT eboot+0xa3eb360), reserves them in its AGC command buffer and has the library write them there
- *   (import lrJwpLjKXRc, GOT eboot+0xa3eb368: ctx, {words *, count}, parameters), then moves the write pointer on.
+ *   ZLL31lzzxr4, GOT eboot+0xa347458), reserves them in its AGC command buffer and has the library write them there
+ *   (import lrJwpLjKXRc, GOT eboot+0xa347460: ctx, {words *, count}, parameters), then moves the write pointer on.
  *   es_size_hook adds our block's words to the count; es_write_hook copies our block to the start of the span and
  *   hands the library the rest. Our block is the VR generator's pass 0 alone, built ahead by the worker (es_build,
  *   frame f+2 when frame f is published: recorded and run in the same order as the chains).
@@ -1044,8 +1044,8 @@ static uint64_t g_fg_extra_rounds = 0;
  * While early snapshots arrive the chain's own pass 0 only sets the tag's flags (pc.stale bit 2); when they stop (a
  * menu, the other upscaler, upstream's generator) it copies again as before. Only the VR generator (mvfg_classic) has
  * the tag-only pass 0 here. */
-#define ES_GOT_SIZE (GAME_BASE + 0xa3eb360ull)
-#define ES_GOT_WRITE (GAME_BASE + 0xa3eb368ull)
+#define ES_GOT_SIZE (GAME_BASE + 0xa347458ull)
+#define ES_GOT_WRITE (GAME_BASE + 0xa347460ull)
 #define ES_RING 8
 #define ES_MAX_WORDS 4096u
 enum

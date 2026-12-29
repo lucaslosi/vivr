@@ -26,15 +26,18 @@
 #include "reg_shared.h"
 #include "fw_profiles.h"
 #include "proc_write.h"
+#include "xo_guard.h"
 
 #define TITLE_ID "PPSA38500"
+#define TITLE_ID_ALT "PPSA01547"
+static int m2_title_match(const char *s) { return memcmp(s, TITLE_ID, 9) == 0 || memcmp(s, TITLE_ID_ALT, 9) == 0; }
 #define AUTHID_DEBUGGER UINT64_C(0x4800000000010003)
-#define VA_REG_STUB 0x8f678e0u
-#define VA_REG_GOT 0xa3eaa28u
-#define VA_CAVE 0x8f6a000u
-#define VA_CAVE_END 0x8f6c000u
-#define VA_DATA 0xe7c6000u
-#define VA_EBOOT_END 0xe7c8000u
+#define VA_REG_STUB 0x8ec78d0u
+#define VA_REG_GOT 0xa346b20u
+#define VA_CAVE 0x8eca000u
+#define VA_CAVE_END 0x8ecc000u
+#define VA_DATA 0xda24b00u
+#define VA_EBOOT_END 0xe6e1da8u
 #define BUF_BYTES 33423360ULL
 /* NBUF = how many of OUR buffers we append to the game's 2 (total registered = 2 + NBUF). 4 is the
  * frame loop's need (2 gen/real pairs) and the proven 11.40 value. On 13.00 that total (6) blanks
@@ -123,7 +126,7 @@ static pid_t find_game(void) {
         memset(&ai, 0, sizeof(ai));
         if (sceKernelGetAppInfo(ki->ki_pid, &ai) == 0 && strstr(ki->ki_comm, "eboot") != NULL)
             for (size_t o = 0; o + 9 <= sizeof(ai); o++)
-                if (memcmp((const char *)&ai + o, TITLE_ID, 9) == 0)
+                if (m2_title_match((const char *)&ai + o))
                     found = ki->ki_pid;
         p += ki->ki_structsize;
     }
@@ -174,7 +177,7 @@ static void report_other_games(void) {
             }
         }
         if (air == 0 && looks_like_title_id(ai.title_id)) {
-            const int ours = memcmp(ai.title_id, TITLE_ID, 9) == 0, eboot = strstr(ki->ki_comm, "eboot") != NULL;
+            const int ours = m2_title_match(ai.title_id), eboot = strstr(ki->ki_comm, "eboot") != NULL;
             int known = 0;
             for (int k = 0; k < nseen; k++)
                 known |= memcmp(seen[k], ai.title_id, 9) == 0;
@@ -310,6 +313,12 @@ int M2INJ_PATCH(int pid);
 
 /* Try to install the hook on `pid`. Returns 1 if installed (or already ours), 0 if the process is not ready yet,
  * -1 (M2INJ_VERIFY builds only) if the game is not the build these addresses are for - nothing written. */
+/* the game's code is execute-only (xo_guard.h): none of our checks or hooks can work */
+static int xo_read(int pid, intptr_t addr, void *dst, size_t n) { return mdbg_copyout((pid_t)pid, addr, dst, n); }
+static int game_code_exec_only(pid_t pid) {
+    const intptr_t base = kernel_dynlib_mapbase_addr(pid, 0);
+    return base && xo_probe(xo_read, (int)pid, base + (intptr_t)VA_REG_STUB) == XO_EXEC_ONLY;
+}
 static const char *g_why = ""; /* why the last try_install said "not ready yet" (the wait loop reports it) */
 static int try_install(pid_t pid, uintptr_t *data_out) {
     const uintptr_t base = (uintptr_t)kernel_dynlib_mapbase_addr(pid, 0);
@@ -335,7 +344,7 @@ static int try_install(pid_t pid, uintptr_t *data_out) {
     }
 #ifdef M2INJ_CAVE
     /* the one payload (v0.6, cave.inc): the blob's place in the text padding, around other mods already there - its
-     * usual 0x8f6a000 when free. 0 = no room left (the game check below says why and refuses). */
+     * usual 0x8eca000 when free. 0 = no room left (the game check below says why and refuses). */
     const uintptr_t cave_at = M2INJ_CAVE((int)pid, base);
     const uintptr_t cave = cave_at ? cave_at : base + VA_CAVE, data = base + VA_DATA;
 #else
@@ -434,11 +443,11 @@ static int try_install(pid_t pid, uintptr_t *data_out) {
     if (s.want_mod_region)
         s.got2 = 0;
     /* the TileHeap size the game will ask for (native placement only: reghook.c reserves its run): the live
-     * immediate of its allocation call (eboot 0x85443a2, movabs rdx, size), shrunk by the game check by now. The
+     * immediate of its allocation call (eboot 0x84b84b2, movabs rdx, size), shrunk by the game check by now. The
      * backport profiles keep TILEHEAP_ORIG, which hook2 matches the game's call against as before. */
     s.tileheap_bytes = TILEHEAP_ORIG;
     if (s.want_mod_region) {
-        (void)rd(pid, base + 0x85443a4u, &s.tileheap_bytes, 8);
+        (void)rd(pid, base + 0x84b84b4u, &s.tileheap_bytes, 8);
         out("TileHeap: %ld MiB\n", (long)(s.tileheap_bytes >> 20));
     }
     /* module-region memory: DIRECT of this type (the driver needs GPU-window memory, handoff fix #1);
@@ -513,6 +522,12 @@ int main(void) {
         /* a found game normally takes ~150 ms to hook: past 5 s say why not, then every 30 s (else a silent wait) */
         const int since = pid > 0 ? (i - seen_at) * POLL_MS : 0;
         const int tell = pid > 0 && since >= 5000 && (since - 5000) % 30000 < POLL_MS;
+        /* before anything is patched. Not in the first 5 s: early in a launch the pages may not be in yet */
+        if (tell && game_code_exec_only(pid)) {
+            out("the game's code is execute-only (firmware %#x): it runs but cannot be read or changed, so nothing was "
+                "written. A retail copy on firmware 14.x is like this; it is not a wrong game version.\nm2inj: done\n", fw);
+            return 4; /* M2INJ_EXEC_ONLY: the one payload explains it */
+        }
 #ifdef M2INJ_PATCH
         if (pid > 0 && pid != patched) {
             if (!M2INJ_PATCH((int)pid)) {
